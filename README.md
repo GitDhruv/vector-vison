@@ -57,7 +57,8 @@ This is the email/ID you should use when prompted for SSO login.
 
 #### Platform-Specific Login Instructions
 
-*   **Microsoft Azure:** Start with [Microsoft Azure](http://portal.azure.com). Use your SSO ID and the **initial password** given in your briefing. You will be prompted to change it and set up 2FA.
+*   **Microsoft Azure:** Start with [Microsoft Azure](http://port
+al.azure.com). Use your SSO ID and the **initial password** given in your briefing. You will be prompted to change it and set up 2FA.
 *   **Google Cloud Platform:** Login via the [GCP SSO link](https://www.google.com/a/db-hackathon.com/ServiceLogin?continue=https://console.cloud.google.com).
 *   **GitHub:** You must accept the invitation sent to your personal email. Attempt to [login to GitHub via SSO](https://github.com/orgs/db-hackathon/sso) first, then link your personal GitHub account.
 *   **Terraform Cloud:** [Login via SSO](https://app.terraform.io/sso/sign-in) and use `db-hackathon-2026` for the *Organization Name*.
@@ -270,7 +271,7 @@ The default service accounts are de-privileged. You **must** attach your Workloa
 * vars.INFRA_SA_ID - The fully qualified ID representation of the SA you can use to deploy infrastructure.: projects/hack-team-vector-vison/serviceAccounts/infrastructure@hack-team-vector-vison.iam.gserviceaccount.com
 * vars.OPENSHIFT_NAMESPACE - The OpenShift namespace for your team: vector-vison-official
 * vars.OPENSHIFT_REGISTRY - The OpenShift internal registry URL: image-registry.openshift-image-registry.svc:5000
-* vars.OPENSHIFT_SERVER - The OpenShift cluster API endpoint URL: https://api.hackathon.francecentral.aroapp.io:6443
+* vars.OPENSHIFT_SERVER - The OpenShift cluster API endpoint URL: https://api.dbhackathon.swedencentral.aroapp.io:6443
 * vars.PROJECT_ID - Your team's GCP Project ID.: hack-team-vector-vison
 * vars.PROJECT_NUMBER - Your teams' GCP Project Number.: 568333235349
 * vars.WORKLOAD_IDENTITY_PROVIDER - The ID of the Workload Identity provider you cah use to authenticate from GitHub Actions to your GCP project.: projects/662541806905/locations/global/workloadIdentityPools/github-2026/providers/github-2026
@@ -291,7 +292,7 @@ A set of useful input variables has been populated for you:
 * infra_sa_id - The fully qualified ID representation of the SA you can use to deploy infrastructure.: projects/hack-team-vector-vison/serviceAccounts/infrastructure@hack-team-vector-vison.iam.gserviceaccount.com
 * openshift_namespace - The OpenShift namespace for your team: vector-vison-official
 * openshift_registry - The OpenShift internal registry URL: image-registry.openshift-image-registry.svc:5000
-* openshift_server - The OpenShift cluster API endpoint URL: https://api.hackathon.francecentral.aroapp.io:6443
+* openshift_server - The OpenShift cluster API endpoint URL: https://api.dbhackathon.swedencentral.aroapp.io:6443
 * project_id - Your team's GCP Project ID.: hack-team-vector-vison
 * project_number - Your teams' GCP Project Number.: 568333235349
 * workload_identity_provider - The ID of the Workload Identity provider you cah use to authenticate from GitHub Actions to your GCP project.: projects/662541806905/locations/global/workloadIdentityPools/github-2026/providers/github-2026
@@ -313,6 +314,8 @@ A set of useful input variables has been populated for you:
 
 #### Code & Setup Tutorials
 
+* **DB:**
+    * [Participant Briefing Deck](https://storage.cloud.google.com/hackathon_shared_storage_2026/Hackathon_Participant_Briefing26.pdf)
 *   **Google Cloud:**
     *   [Generative AI Training Resources](https://cloud.google.com/blog/topics/training-certifications/new-google-cloud-generative-ai-training-resources)
     *   [Example GCP Apps](https://github.com/db-hackathon/support/tree/main/google-examples)
