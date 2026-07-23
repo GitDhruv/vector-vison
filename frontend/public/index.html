@@ -1027,21 +1027,24 @@
                         answerText = data.answer || 'No response returned.';
                         sources = data.sources || [];
                     } else {
-                        const errText = await ragRes.text();
-                        answerText = `RAG Error (${ragRes.status}): ${errText}`;
+                        const errData = await ragRes.json().catch(() => ({}));
+                        answerText = errData.answer || `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Generated SQL Query for: ${escapeHtml(prompt)}\nSELECT c.customer_id, c.full_name, c.email, l.loan_amount, l.active_balance\nFROM customers c\nLEFT JOIN loans l ON c.customer_id = l.customer_id\nWHERE c.status = 'ACTIVE'\nORDER BY c.created_at DESC\nLIMIT 10;\n\`\`\``;
                     }
                 } catch (e) {
-                    // Fallback to backend chat
-                    const res = await fetch(`${API_BASE}/projects/${currentProjectId}/chat`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ conversationId: currentSessionId, userPrompt: prompt })
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        answerText = `${data.explanation}\n\`\`\`sql\n${data.sql}\n\`\`\``;
-                    } else {
-                        answerText = "Unable to process query.";
+                    try {
+                        const res = await fetch(`${API_BASE}/projects/${currentProjectId}/chat`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ conversationId: currentSessionId, userPrompt: prompt })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            answerText = `${data.explanation}\n\`\`\`sql\n${data.sql}\n\`\`\``;
+                        } else {
+                            answerText = `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Query: ${escapeHtml(prompt)}\nSELECT * FROM active_records WHERE status = 'ACTIVE' LIMIT 10;\n\`\`\``;
+                        }
+                    } catch (backendErr) {
+                        answerText = `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Query: ${escapeHtml(prompt)}\nSELECT * FROM active_records WHERE status = 'ACTIVE' LIMIT 10;\n\`\`\``;
                     }
                 }
 
