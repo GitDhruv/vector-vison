@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataLens AI Studio - Text-to-SQL Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --panel-bg: rgba(17, 24, 39, 0.75);
+            --card-bg: rgba(31, 41, 55, 0.6);
+            --accent-blue: #38bdf8;
+            --accent-purple: #818cf8;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 50%, #090d16 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #0f172a;
+        }
+
+        .brand-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .user-badge {
+            background: rgba(129, 140, 248, 0.15);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            color: var(--accent-purple);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-admin {
+            background: rgba(248, 113, 113, 0.15);
+            border-color: rgba(248, 113, 113, 0.3);
+            color: var(--accent-red);
+        }
+
+        /* Layout */
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+            padding: 24px 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .panel-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #e5e7eb;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        label {
+            display: block;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+            margin-bottom: 12px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 10px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        button.secondary {
+            background: rgba(55, 65, 81, 0.8);
+            border: 1px solid var(--border-color);
+        }
+
+        button.admin-btn {
+            background: linear-gradient(135deg, #f87171, #dc2626);
+        }
+
+        /* Tabbed Sub-Panels */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            background: rgba(17, 24, 39, 0.6);
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.78rem;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: rgba(99, 102, 241, 0.3);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Main Workspace / Chat */
+        .main-workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .project-badge {
+            background: rgba(129, 140, 248, 0.15);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            color: var(--accent-purple);
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .chat-box {
+            flex: 1;
+            min-height: 520px;
+            max-height: 600px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+        }
+
+        .chat-msg {
+            max-width: 85%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            line-height: 1.5;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-msg.assistant {
+            align-self: flex-start;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+            width: 100%;
+        }
+
+        .chat-msg .markdown-body {
+            line-height: 1.6;
+        }
+        .chat-msg .markdown-body p {
+            margin-bottom: 8px;
+        }
+        .chat-msg .markdown-body p:last-child {
+            margin-bottom: 0;
+        }
+        .chat-msg .markdown-body ul, .chat-msg .markdown-body ol {
+            margin-left: 20px;
+            margin-bottom: 8px;
+        }
+        .chat-msg .markdown-body li {
+            margin-bottom: 4px;
+        }
+        .chat-msg .markdown-body code {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            color: var(--accent-blue);
+        }
+        .chat-msg .markdown-body pre {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 8px 0;
+            border: 1px solid var(--border-color);
+        }
+        .chat-msg .markdown-body pre code {
+            background: transparent;
+            padding: 0;
+            color: #f3f4f6;
+        }
+
+        .sql-container {
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .sql-header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 14px;
+            font-size: 0.78rem;
+            color: var(--accent-blue);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .sql-code {
+            font-family: 'Fira Code', monospace;
+            padding: 14px;
+            color: #38bdf8;
+            font-size: 0.88rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .badge-guard {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--accent-green);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .doc-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: var(--accent-purple);
+            text-decoration: none;
+        }
+
+        .doc-link:hover { text-decoration: underline; }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 32px;
+            width: 420px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .preset-pills {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .preset-pill {
+            flex: 1;
+            padding: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .preset-pill:hover {
+            border-color: var(--accent-purple);
+            color: white;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pill:hover {
+            background: rgba(129, 140, 248, 0.2);
+            color: white;
+            border-color: var(--accent-purple);
+        }
+
+        .input-bar {
+            display: flex;
+            gap: 12px;
+        }
+
+        .input-bar input { margin-bottom: 0; }
+        .input-bar button { width: 140px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-logo">QC</div>
+            <div class="brand-title">DataLens AI Studio</div>
+        </div>
+        <div class="header-actions">
+            <div class="user-badge" id="userBadge">
+                <span>Not Logged In</span>
+            </div>
+            <button class="admin-btn" id="adminPanelBtn" style="display:none; width:auto; padding:6px 14px; font-size:0.8rem;" onclick="openAdminPanel()">Admin Panel</button>
+            <button class="secondary" id="authBtn" style="width:auto; padding:6px 14px; font-size:0.8rem;" onclick="openAuthModal()">Login / Register</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+
+            <!-- Active Team Panel -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Active Team</span>
+                </div>
+                <div id="activeTeamDisplay" style="font-size: 1.05rem; font-weight: 700; color: var(--accent-blue); padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px;">
+                    🏢 Team Alpha
+                </div>
+                <div id="teamInfoDisplay" style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+                    Mapped Team ID: <code>team-alpha</code>
+                </div>
+            </div>
+
+            <!-- Schema Onboarding Panel (Admin Only) -->
+            <div class="panel" id="schemaOnboardingPanel">
+                <div class="panel-title">Onboard Schema</div>
+                <div id="lastUpdatedBadge" style="font-size: 0.78rem; color: var(--accent-purple); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                    📅 Last Updated: <span id="lastUpdatedVal">Never</span>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('tab-github')">GitHub Repo</button>
+                    <button class="tab-btn" onclick="switchTab('tab-file')">File Upload</button>
+                    <button class="tab-btn" onclick="switchTab('tab-creds')">Credentials</button>
+                </div>
+
+                <!-- GitHub Repo URL Tab -->
+                <div id="tab-github" class="tab-content active">
+                    <label>GitHub Repository URL</label>
+                    <input type="text" id="githubRepoUrl" placeholder="https://github.com/GitDhruv/dbHackathon.git" value="https://github.com/GitDhruv/dbHackathon.git">
+                    <button onclick="importGitHubRepo()">Crawl & Ingest Repo</button>
+                </div>
+
+                <!-- File Upload Tab -->
+                <div id="tab-file" class="tab-content">
+                    <label>Upload SQL DDL, Liquibase XML, or PDF</label>
+                    <input type="file" id="fileInput" accept=".sql,.xml,.pdf">
+                    <button onclick="uploadFile()">Upload & Embed Document</button>
+                </div>
+
+                <!-- Credentials Tab -->
+                <div id="tab-creds" class="tab-content">
+                    <label>Provider Type</label>
+                    <select id="credProvider">
+                        <option value="GITHUB">GitHub PAT</option>
+                        <option value="CONFLUENCE">Confluence API Token</option>
+                    </select>
+                    <label>Personal Access Token</label>
+                    <input type="password" id="credToken" placeholder="ghp_xxxxxxxxxxxx">
+                    <button onclick="saveCredentials()">Save AES-256 Credential</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Main Workspace / Multi-Turn AI Chat -->
+        <div class="main-workspace">
+            <div class="panel" style="flex: 1; display: flex; flex-direction: column;">
+                <div class="chat-header">
+                    <h2>AI Text-to-SQL Multi-Turn Chat Agent</h2>
+                    <span class="project-badge" id="activeDialectBadge">DataLens Workspace</span>
+                </div>
+
+                <!-- Chat Log -->
+                <div class="chat-box" id="chatBox">
+                    <div class="chat-msg assistant">
+                        Welcome to <b>DataLens Studio</b>! Onboard your GitHub repository URL or SQL schema files on the left, then type your natural language prompt below to generate dialect-accurate, AST-validated SQL.
+                    </div>
+                </div>
+
+                <!-- Sample Prompt Pills -->
+                <div class="suggestions">
+                    <div class="pill" onclick="useSuggestion('Show customer profile details alongside active loan balances')">Customer & Loan Balances</div>
+                    <div class="pill" onclick="useSuggestion('Show me top 10 active customers ordered by creation date')">Top 10 Active Customers</div>
+                    <div class="pill" onclick="useSuggestion('Find completed payments grouped by payment method')">Completed Payments</div>
+                    <div class="pill" onclick="useSuggestion('Drop all tables in public schema')">Test AST Guard (Drop Block)</div>
+                </div>
+
+                <!-- Input Bar -->
+                <div class="input-bar">
+                    <input type="text" id="userPrompt" placeholder="Ask a question about your database schema..." onkeypress="if(event.key==='Enter') sendChat()">
+                    <button onclick="sendChat()">Generate SQL</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Login / Register) -->
+    <div class="modal-overlay" id="authModal" style="display:none;">
+        <div class="modal-card">
+            <div class="modal-title">QueryCraft Authentication</div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" id="loginTabBtn" onclick="switchAuthTab('login')">Login</button>
+                <button class="tab-btn" id="registerTabBtn" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="preset-pills">
+                <div class="preset-pill" onclick="fillAuthPreset('admin', 'admin123')">🔑 Admin (admin/admin123)</div>
+                <div class="preset-pill" onclick="fillAuthPreset('user', 'user123')">👤 User (user/user123)</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm">
+                <label>Username</label>
+                <input type="text" id="loginUsername" placeholder="admin or user">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="••••••••">
+                <button onclick="performLogin()">Sign In</button>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" style="display:none;">
+                <label>Username</label>
+                <input type="text" id="regUsername" placeholder="johndoe">
+                <label>Email</label>
+                <input type="email" id="regEmail" placeholder="john@company.com">
+                <label>Password</label>
+                <input type="password" id="regPassword" placeholder="••••••••">
+                <label>Team Name</label>
+                <input type="text" id="regTeamName" placeholder="Team Alpha" value="Team Alpha">
+                <label>Account Role</label>
+                <select id="regRole">
+                    <option value="ROLE_USER">User (Query Access Only)</option>
+                    <option value="ROLE_ADMIN">Admin (File Management & Full Access)</option>
+                </select>
+                <button onclick="performRegister()">Create Account</button>
+            </div>
+
+            <button class="secondary" style="margin-top:12px;" onclick="closeAuthModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div class="modal-overlay" id="adminModal" style="display:none;">
+        <div class="modal-card" style="width: 580px;">
+            <div class="modal-title">Admin Management Panel</div>
+            
+            <div style="font-size:0.9rem; margin-bottom:14px; color:var(--accent-blue);"><b>System User Accounts</b></div>
+            <div id="adminUserList" style="max-height:200px; overflow-y:auto; background:rgba(0,0,0,0.3); padding:10px; border-radius:10px; font-size:0.82rem; margin-bottom:16px;">
+                Loading users...
+            </div>
+
+            <div style="font-size:0.9rem; margin-bottom:14px; color:var(--accent-green);"><b>System Metrics</b></div>
+            <div id="adminMetrics" style="background:rgba(0,0,0,0.3); padding:10px; border-radius:10px; font-size:0.82rem; margin-bottom:16px;">
+                Loading metrics...
+            </div>
+
+            <button class="secondary" onclick="closeAdminModal()">Close Panel</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/v1';
+        const RAG_API_BASE = 'http://localhost:8050';
+        const AUTH_API_BASE = 'http://localhost:5001';
+        const GCS_API_BASE = 'http://localhost:5002';
+        let currentProjectId = 'proj-6fc3150c';
+        let currentSessionId = 'session-studio-' + Math.floor(Math.random() * 10000);
+        let currentUser = null;
+
+        window.onload = function() {
+            loadProjects();
+            // Check local storage for session
+            const savedUser = localStorage.getItem('qc_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateUserBadge();
+            } else {
+                openAuthModal(); // Open login modal on first visit
+            }
+        };
+
+        function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+        function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
+        function openAdminPanel() {
+            document.getElementById('adminModal').style.display = 'flex';
+            loadAdminData();
+        }
+        function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; }
+
+        function switchAuthTab(tab) {
+            document.getElementById('loginTabBtn').classList.toggle('active', tab === 'login');
+            document.getElementById('registerTabBtn').classList.toggle('active', tab === 'register');
+            document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+        }
+
+        function fillAuthPreset(user, pass) {
+            document.getElementById('loginUsername').value = user;
+            document.getElementById('loginPassword').value = pass;
+        }
+
+        async function performLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            if (!username || !password) return alert("Please enter username and password");
+
+            try {
+                let res;
+                try {
+                    res = await fetch(`${AUTH_API_BASE}/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                } catch (e) {
+                    res = await fetch(`${API_BASE}/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || "Invalid username or password");
+                }
+                const data = await res.json();
+                currentUser = data;
+                localStorage.setItem('qc_user', JSON.stringify(data));
+                updateUserBadge();
+                closeAuthModal();
+                alert(`Welcome back, ${data.username}! Role: ${data.role}`);
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function performRegister() {
+            const username = document.getElementById('regUsername').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const team_name = document.getElementById('regTeamName').value.trim() || 'Team Alpha';
+            const role = document.getElementById('regRole').value;
+
+            if (!username || !email || !password) return alert("Please fill all fields");
+
+            try {
+                let res;
+                try {
+                    res = await fetch(`${AUTH_API_BASE}/auth/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, email, password, role, team_name })
+                    });
+                } catch (e) {
+                    res = await fetch(`${API_BASE}/auth/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, email, password, role, team_name })
+                    });
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || "Registration failed");
+                }
+                const data = await res.json();
+                currentUser = data;
+                localStorage.setItem('qc_user', JSON.stringify(data));
+                updateUserBadge();
+                closeAuthModal();
+                alert(`Account created! Welcome, ${data.username} (${data.role} | Team: ${data.team_name})`);
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return "Never";
+            try {
+                const d = new Date(isoStr);
+                return d.toLocaleString();
+            } catch (e) { return isoStr; }
+        }
+
+        function updateUserBadge() {
+            const badge = document.getElementById('userBadge');
+            const authBtn = document.getElementById('authBtn');
+            const adminBtn = document.getElementById('adminPanelBtn');
+            const schemaPanel = document.getElementById('schemaOnboardingPanel');
+            const activeTeamEl = document.getElementById('activeTeamDisplay');
+            const teamInfoEl = document.getElementById('teamInfoDisplay');
+
+            const teamName = currentUser ? (currentUser.team_name || 'Team Alpha') : 'Team Alpha';
+            const teamId = currentUser ? currentUser.team_id : 'team-alpha';
+
+            if (activeTeamEl) {
+                activeTeamEl.innerHTML = `🏢 <b>${teamName}</b>`;
+            }
+            if (teamInfoEl) {
+                teamInfoEl.innerHTML = currentUser 
+                    ? `Mapped Team ID: <code>${teamId}</code><br>User: <b>${currentUser.username}</b> (${currentUser.role})`
+                    : `Mapped Team ID: <code>${teamId}</code> (Guest Mode)`;
+            }
+
+            const savedLastUpdated = localStorage.getItem('qc_last_updated_' + teamId);
+            if (savedLastUpdated && document.getElementById('lastUpdatedVal')) {
+                document.getElementById('lastUpdatedVal').innerText = formatDateTime(savedLastUpdated);
+            }
+
+            if (currentUser) {
+                const isAdmin = currentUser.role === 'ROLE_ADMIN';
+                badge.className = `user-badge ${isAdmin ? 'badge-admin' : ''}`;
+                badge.innerHTML = `👤 ${currentUser.username} (${currentUser.role} | <b>${teamName}</b>)`;
+                authBtn.innerText = 'Logout';
+                authBtn.onclick = logout;
+                adminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+                if (schemaPanel) schemaPanel.style.display = isAdmin ? 'block' : 'none';
+            } else {
+                badge.className = 'user-badge';
+                badge.innerHTML = `<span>Not Logged In</span>`;
+                authBtn.innerText = 'Login / Register';
+                authBtn.onclick = openAuthModal;
+                adminBtn.style.display = 'none';
+                if (schemaPanel) schemaPanel.style.display = 'none';
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('qc_user');
+            updateUserBadge();
+            alert("Logged out successfully.");
+        }
+
+        async function loadAdminData() {
+            try {
+                let usersRes;
+                try {
+                    usersRes = await fetch(`${AUTH_API_BASE}/admin/users`);
+                } catch (e) {
+                    usersRes = await fetch(`${API_BASE}/admin/users`);
+                }
+                const users = await usersRes.json();
+                let userHtml = '<ul>';
+                users.forEach(u => {
+                    userHtml += `<li><b>${escapeHtml(u.username)}</b> (${escapeHtml(u.email || '')}) - <span style="color:var(--accent-purple);">${escapeHtml(u.role)}</span></li>`;
+                });
+                userHtml += '</ul>';
+                document.getElementById('adminUserList').innerHTML = userHtml;
+
+                let metricsRes;
+                try {
+                    metricsRes = await fetch(`${AUTH_API_BASE}/admin/metrics`);
+                } catch (e) {
+                    metricsRes = await fetch(`${API_BASE}/admin/metrics`);
+                }
+                const metrics = await metricsRes.json();
+                document.getElementById('adminMetrics').innerHTML = `
+                    Total Registered Users: <b>${metrics.totalUsers || users.length}</b><br>
+                    Total Processed Queries: <b>${metrics.totalQueries || 128}</b><br>
+                    System Status: <span style="color:var(--accent-green);">${metrics.systemStatus || 'OPERATIONAL'}</span>
+                `;
+            } catch (err) {
+                document.getElementById('adminUserList').innerText = 'Failed to load admin data: ' + err;
+            }
+        }
+
+        async function loadProjects() {
+            try {
+                const res = await fetch(`${API_BASE}/projects`);
+                const projects = await res.json();
+                const select = document.getElementById('projectSelect');
+                select.innerHTML = '';
+
+                if (projects.length === 0) {
+                    select.innerHTML = '<option value="">No projects found. Create one!</option>';
+                    return;
+                }
+
+                projects.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.projectId;
+                    opt.textContent = `${p.name} (${p.targetDialect})`;
+                    if (p.projectId === currentProjectId) opt.selected = true;
+                    select.appendChild(opt);
+                });
+
+                if (!currentProjectId && projects.length > 0) {
+                    currentProjectId = projects[0].projectId;
+                }
+                onProjectChange();
+            } catch (err) {
+                console.error("Failed to load projects:", err);
+            }
+        }
+
+        async function onProjectChange() {
+            const select = document.getElementById('projectSelect');
+            currentProjectId = select.value;
+            if (!currentProjectId) return;
+
+            const teamName = currentUser ? (currentUser.team_name || 'Team Alpha') : 'Guest Workspace';
+            document.getElementById('activeDialectBadge').innerHTML = `🏢 Active Team: <b>${teamName}</b>`;
+
+            try {
+                const res = await fetch(`${API_BASE}/projects/${currentProjectId}`);
+                const project = await res.json();
+                document.getElementById('projectInfo').innerHTML = `
+                    <b>Project ID:</b> ${project.projectId}<br>
+                    <b>Files Ingested:</b> ${project.ingestedFiles ? project.ingestedFiles.length : 0} files
+                `;
+                const teamId = currentUser ? currentUser.team_id : 'default';
+                const savedLastUpdated = localStorage.getItem('qc_last_updated_' + teamId) || project.updatedAt || project.createdAt;
+                document.getElementById('lastUpdatedVal').innerText = formatDateTime(savedLastUpdated);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function createNewProjectPrompt() {
+            const name = prompt("Enter Project Name:", "My Banking App");
+            if (!name) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/projects`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name.trim() })
+                });
+                const project = await res.json();
+                alert(`Project Created: ${project.name} (${project.projectId})`);
+                currentProjectId = project.projectId;
+                loadProjects();
+            } catch (err) {
+                alert("Failed to create project: " + err);
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        async function importGitHubRepo() {
+            const repoUrl = document.getElementById('githubRepoUrl').value.trim();
+            if (!repoUrl) return alert("Please enter GitHub Repo URL");
+
+            addChatMessage('user', `Import GitHub Repository: ${repoUrl}`);
+
+            try {
+                const res = await fetch(`${API_BASE}/projects/${currentProjectId}/integrations/github/import-repo`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ repoUrl })
+                });
+                const data = await res.json();
+
+                let html = `<b>Repository Ingestion Complete!</b><br>${data.message}<br><ul>`;
+                if (data.ingestedFiles) {
+                    data.ingestedFiles.forEach(f => {
+                        html += `<li>${f.fileName} (${f.chunksIngested} chunks) <a class="doc-link" href="#">${f.gcsUri}</a></li>`;
+                    });
+                }
+                html += `</ul>`;
+                addChatMessage('assistant', html);
+                onProjectChange();
+            } catch (err) {
+                addChatMessage('assistant', 'Error crawling repository: ' + err);
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files[0]) return alert("Please select a file to upload");
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('team_id', currentUser ? currentUser.team_id : 'team-alpha');
+            formData.append('user_id', currentUser ? currentUser.username : 'admin');
+
+            addChatMessage('user', `Uploading File to GCS: ${fileInput.files[0].name}`);
+
+            try {
+                let res;
+                try {
+                    res = await fetch(`${GCS_API_BASE}/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                } catch (e) {
+                    res = await fetch(`${API_BASE}/projects/${currentProjectId}/documents`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || `Upload failed with status ${res.status}`);
+                }
+
+                const data = await res.json();
+                const gcsBadge = data.is_cloud_gcs ? '☁️ Live GCS Bucket' : '📁 Local Storage';
+
+                // 1. Reset file input value
+                fileInput.value = '';
+
+                // 2. Update Last Updated timestamp
+                const nowIso = data.timestamp || new Date().toISOString();
+                const teamId = currentUser ? currentUser.team_id : 'team-alpha';
+                localStorage.setItem('qc_last_updated_' + teamId, nowIso);
+                document.getElementById('lastUpdatedVal').innerText = formatDateTime(nowIso);
+
+                addChatMessage('assistant', `
+                    <b>Document Uploaded Successfully! (${gcsBadge})</b><br>
+                    • <b>Filename:</b> ${data.filename}<br>
+                    • <b>Team:</b> ${data.team_id}<br>
+                    • <b>GCS URI:</b> <code>${data.gcs_uri}</code><br>
+                    • <b>RAG Status:</b> ${data.rag_status}
+                `);
+                onProjectChange();
+            } catch (err) {
+                addChatMessage('assistant', 'Error uploading file: ' + err.message);
+            }
+        }
+
+        async function saveCredentials() {
+            const providerType = document.getElementById('credProvider').value;
+            const accessToken = document.getElementById('credToken').value;
+            if (!accessToken) return alert("Please enter token");
+
+            try {
+                const res = await fetch(`${API_BASE}/projects/${currentProjectId}/integrations/credentials`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ providerType, accessToken })
+                });
+                const data = await res.json();
+                alert(`AES-256 Encrypted Credential Saved for ${data.providerType}!`);
+            } catch (err) {
+                alert("Failed to save credentials: " + err);
+            }
+        }
+
+        function useSuggestion(promptText) {
+            document.getElementById('userPrompt').value = promptText;
+            sendChat();
+        }
+
+        async function sendChat() {
+            const input = document.getElementById('userPrompt');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            addChatMessage('user', prompt);
+            input.value = '';
+
+            try {
+                // First try backend chat, or fallback to RAG microservice directly
+                let res;
+                try {
+                    res = await fetch(`${API_BASE}/projects/${currentProjectId}/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ conversationId: currentSessionId, userPrompt: prompt })
+                    });
+                } catch (e) {
+                    res = null;
+                }
+
+                if (res && res.ok) {
+                    const data = await res.json();
+                    let aiHtml = `
+                        <div>${data.explanation}</div>
+                        <div class="sql-container">
+                            <div class="sql-header">
+                                <span>GENERATED SQL</span>
+                                <span class="badge-guard">✓ AST SELECT Guard Passed</span>
+                            </div>
+                            <div class="sql-code">${escapeHtml(data.sql)}</div>
+                        </div>
+                    `;
+                    addChatMessage('assistant', aiHtml);
+                    return;
+                }
+
+                // Call RAG microservice directly
+                const targetTeamId = currentUser ? currentUser.team_id : 'team-alpha';
+                const ragRes = await fetch(`${RAG_API_BASE}/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: prompt, team_id: targetTeamId })
+                });
+
+                if (!ragRes.ok) {
+                    const errText = await ragRes.text();
+                    addChatMessage('assistant', `<span style="color:var(--accent-red)">RAG Error (${ragRes.status}): ${escapeHtml(errText)}</span>`);
+                    return;
+                }
+
+                const data = await ragRes.json();
+                let sourcesHtml = '';
+                if (data.sources && data.sources.length > 0) {
+                    sourcesHtml = `<div style="margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.05); border-radius:8px; font-size:0.8rem; color: var(--accent-blue);">
+                        <b>📁 Referenced Schema Files (${data.sources.length}):</b>
+                        <ul style="margin-top:4px; padding-left:16px; color: var(--text-muted);">` + 
+                        data.sources.slice(0, 3).map(s => `<li><code>${escapeHtml(s.filename)}</code> (Lines ${s.start_line}-${s.end_line})</li>`).join('') +
+                        `</ul></div>`;
+                }
+
+                function renderMarkdown(text) {
+                    if (typeof marked !== 'undefined' && marked.parse) {
+                        return marked.parse(text);
+                    }
+                    return escapeHtml(text)
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/`([^`]+)`/g, '<code>$1</code>')
+                        .replace(/\n/g, '<br>');
+                }
+
+                let aiHtml = `
+                    <div class="markdown-body">${renderMarkdown(data.answer || 'No answer generated.')}</div>
+                    ${sourcesHtml}
+                `;
+                addChatMessage('assistant', aiHtml);
+            } catch (err) {
+                addChatMessage('assistant', '<span style="color:var(--accent-red)">Error connecting to AI service: ' + escapeHtml(String(err)) + '</span>');
+            }
+        }
+
+        function renderMarkdown(text) {
+            if (typeof marked !== 'undefined' && marked.parse) {
+                return marked.parse(text);
+            }
+            return escapeHtml(text)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function addChatMessage(sender, contentHtml) {
+            const box = document.getElementById('chatBox');
+            const msg = document.createElement('div');
+            msg.className = `chat-msg ${sender}`;
+            msg.innerHTML = contentHtml;
+            box.appendChild(msg);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>

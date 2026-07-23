@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/datalens
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - RAG_SERVICE_URL=http://rag-service:5000
+      - GCS_SERVICE_URL=http://gcs-service:5002
+    depends_on:
+      - postgres
+      - rag-service
+
+  rag-service:
+    build:
+      context: ./rag-service
+      dockerfile: Dockerfile
+    ports:
+      - "8050:5000"
+    env_file:
+      - .env
+    volumes:
+      - ./rag-service/app/chroma_db:/app/app/chroma_db
+
+  auth-service:
+    build:
+      context: ./auth
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5001"
+    env_file:
+      - .env
+
+  gcs-service:
+    build:
+      context: ./gcs
+      dockerfile: Dockerfile
+    ports:
+      - "5002:5002"
+    env_file:
+      - .env
+    volumes:
+      - ./gcs/app/storage:/app/app/storage
+      - ~/.config/gcloud:/root/.config/gcloud:ro
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: datalens
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
