@@ -323,7 +323,7 @@ A set of useful input variables has been populated for you:
 #### Code & Setup Tutorials
 
 * **DB:**
-    * [Participant Briefing Deck](https://storage.cloud.google.com/hackathon_shared_storage_2026/Hackathon_Participant_Briefing26.pdf)
+    * [Participant Briefing Deck](https://storage.cloud.google.com/hackathon_shared_storage_2026/Hackathon_Participant_Briefing26.pdf?authuser=1)
 *   **Google Cloud:**
     *   [Generative AI Training Resources](https://cloud.google.com/blog/topics/training-certifications/new-google-cloud-generative-ai-training-resources)
     *   [Example GCP Apps](https://github.com/db-hackathon/support/tree/main/google-examples)
