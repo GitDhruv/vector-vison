@@ -1,0 +1,45 @@
+name: Data Lens CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Test RAG Dependencies
+        run: |
+          cd rag-service
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Test Auth Dependencies
+        run: |
+          cd auth
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Test GCS Uploader Dependencies
+        run: |
+          cd gcs
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build Docker Images (Validation)
+        run: |
+          docker build -t datalens-ui:latest ./frontend
+          docker build -t rag-service:latest ./rag-service
+          docker build -t auth-service:latest ./auth
+          docker build -t gcs-service:latest ./gcs

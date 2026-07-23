@@ -1,0 +1,133 @@
+steps:
+  # ------------------------------------------------------------------
+  # 1. Build and Push Auth Service
+  # ------------------------------------------------------------------
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:latest',
+      './auth'
+    ]
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:latest']
+
+  # ------------------------------------------------------------------
+  # 2. Build and Push RAG Service
+  # ------------------------------------------------------------------
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:latest',
+      './rag-service'
+    ]
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:latest']
+
+  # ------------------------------------------------------------------
+  # 3. Build and Push GCS Uploader Service
+  # ------------------------------------------------------------------
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:latest',
+      './gcs'
+    ]
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:latest']
+
+  # ------------------------------------------------------------------
+  # 4. Build and Push Frontend UI Service
+  # ------------------------------------------------------------------
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:latest',
+      './frontend'
+    ]
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:latest']
+
+  # ------------------------------------------------------------------
+  # 5. Deploy Microservices to GCP Cloud Run
+  # ------------------------------------------------------------------
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'auth-service'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA'
+      - '--region=$_LOCATION'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'rag-service'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA'
+      - '--region=$_LOCATION'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'gcs-service'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA'
+      - '--region=$_LOCATION'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID,GCS_BUCKET_NAME=$_GCS_BUCKET_NAME'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'datalens-ui'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA'
+      - '--region=$_LOCATION'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+
+substitutions:
+  _LOCATION: 'europe-west3'
+  _REPO_NAME: 'datalens-repo'
+  _GCS_BUCKET_NAME: 'vector_vision_gcs_bucket_temp'
+  _SHORT_SHA: 'latest'
+
+images:
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
