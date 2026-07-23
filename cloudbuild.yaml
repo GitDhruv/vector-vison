@@ -5,13 +5,13 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: [
       'build',
-      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$COMMIT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA',
       '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:latest',
       './auth'
     ]
 
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$COMMIT_SHA']
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA']
 
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:latest']
@@ -22,13 +22,13 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: [
       'build',
-      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$COMMIT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA',
       '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:latest',
       './rag-service'
     ]
 
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$COMMIT_SHA']
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA']
 
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:latest']
@@ -39,13 +39,13 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: [
       'build',
-      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$COMMIT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA',
       '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:latest',
       './gcs'
     ]
 
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$COMMIT_SHA']
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA']
 
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:latest']
@@ -56,13 +56,13 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: [
       'build',
-      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$COMMIT_SHA',
+      '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA',
       '-t', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:latest',
       './frontend'
     ]
 
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$COMMIT_SHA']
+    args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA']
 
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:latest']
@@ -76,7 +76,7 @@ steps:
       - 'run'
       - 'deploy'
       - 'auth-service'
-      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$COMMIT_SHA'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA'
       - '--region=$_LOCATION'
       - '--platform=managed'
       - '--allow-unauthenticated'
@@ -88,7 +88,7 @@ steps:
       - 'run'
       - 'deploy'
       - 'rag-service'
-      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$COMMIT_SHA'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA'
       - '--region=$_LOCATION'
       - '--platform=managed'
       - '--allow-unauthenticated'
@@ -100,7 +100,7 @@ steps:
       - 'run'
       - 'deploy'
       - 'gcs-service'
-      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$COMMIT_SHA'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA'
       - '--region=$_LOCATION'
       - '--platform=managed'
       - '--allow-unauthenticated'
@@ -112,7 +112,7 @@ steps:
       - 'run'
       - 'deploy'
       - 'datalens-ui'
-      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$COMMIT_SHA'
+      - '--image=$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA'
       - '--region=$_LOCATION'
       - '--platform=managed'
       - '--allow-unauthenticated'
@@ -121,12 +121,13 @@ substitutions:
   _LOCATION: 'europe-west3'
   _REPO_NAME: 'datalens-repo'
   _GCS_BUCKET_NAME: 'vector_vision_gcs_bucket_temp'
+  _SHORT_SHA: 'latest'
 
 images:
-  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$COMMIT_SHA'
-  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$COMMIT_SHA'
-  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$COMMIT_SHA'
-  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$COMMIT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/auth-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/rag-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gcs-service:$_SHORT_SHA'
+  - '$_LOCATION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/datalens-ui:$_SHORT_SHA'
 
 options:
   logging: CLOUD_LOGGING_ONLY
