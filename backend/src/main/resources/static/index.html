@@ -561,10 +561,12 @@
     </div>
 
     <script>
+        const isCloudRun = window.location.hostname.includes('run.app');
         const API_BASE = '/api/v1';
-        const RAG_API_BASE = 'http://localhost:8050';
-        const AUTH_API_BASE = 'http://localhost:5001';
-        const GCS_API_BASE = 'http://localhost:5002';
+        const RAG_API_BASE = isCloudRun ? 'https://rag-service-568333235349.europe-west3.run.app' : 'http://localhost:8050';
+        const AUTH_API_BASE = isCloudRun ? 'https://auth-service-568333235349.europe-west3.run.app' : 'http://localhost:5001';
+        const GCS_API_BASE = isCloudRun ? 'https://gcs-service-568333235349.europe-west3.run.app' : 'http://localhost:5002';
+
         let currentProjectId = 'proj-6fc3150c';
         let currentSessionId = 'session-studio-' + Math.floor(Math.random() * 10000);
         let currentUser = null;
@@ -757,17 +759,30 @@
             resetChatBox();
             if (!username) return;
 
+            const teamId = currentUser ? currentUser.team_id : 'team-alpha';
+
             try {
                 let history = [];
                 try {
-                    const res = await fetch(`${RAG_API_BASE}/history?username=${encodeURIComponent(username)}`);
+                    // Query Auth DB for persistent user chat history
+                    const res = await fetch(`${AUTH_API_BASE}/chat/history?username=${encodeURIComponent(username)}&team_id=${encodeURIComponent(teamId)}`);
                     if (res.ok) {
                         const data = await res.json();
                         history = data.history || [];
+                    } else {
+                        throw new Error("DB History fetch non-200");
                     }
                 } catch (e) {
-                    const localHistory = localStorage.getItem('dl_chats_' + username);
-                    if (localHistory) history = JSON.parse(localHistory);
+                    try {
+                        const ragRes = await fetch(`${RAG_API_BASE}/history?username=${encodeURIComponent(username)}`);
+                        if (ragRes.ok) {
+                            const ragData = await ragRes.json();
+                            history = ragData.history || [];
+                        }
+                    } catch (err) {
+                        const localHistory = localStorage.getItem('dl_chats_' + username);
+                        if (localHistory) history = JSON.parse(localHistory);
+                    }
                 }
 
                 // Render last 10 messages for this user
@@ -995,6 +1010,7 @@
             try {
                 const targetTeamId = currentUser ? currentUser.team_id : 'team-alpha';
                 const activeUser = currentUser ? currentUser.username : 'guest';
+                const teamName = currentUser ? (currentUser.team_name || 'Team Alpha') : 'Team Alpha';
 
                 let answerText = '';
                 let sources = [];
@@ -1043,6 +1059,24 @@
                     ${sourcesHtml}
                 `;
                 addChatMessage('assistant', aiHtml);
+
+                // Persist to Auth Database user_chat_history
+                try {
+                    await fetch(`${AUTH_API_BASE}/chat/history`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: activeUser,
+                            team_id: targetTeamId,
+                            team_name: teamName,
+                            query: prompt,
+                            answer: answerText,
+                            sources_json: JSON.stringify(sources)
+                        })
+                    });
+                } catch (dbErr) {
+                    console.warn("Failed to persist history to auth DB:", dbErr);
+                }
 
                 // Persist locally for user fallback (last 10)
                 const localHistory = JSON.parse(localStorage.getItem('dl_chats_' + activeUser) || '[]');

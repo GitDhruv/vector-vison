@@ -66,6 +66,19 @@ def init_db():
     );
     """)
 
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_chat_history (
+        history_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        team_id TEXT NOT NULL,
+        team_name TEXT,
+        user_query TEXT NOT NULL,
+        ai_response TEXT NOT NULL,
+        sources_json TEXT,
+        created_at TEXT NOT NULL
+    );
+    """)
+
     # Seed Default Teams
     now = datetime.datetime.utcnow().isoformat()
     teams_to_seed = [
@@ -163,18 +176,18 @@ def register():
 
     conn = get_db_connection()
     
-    # Check if username exists
-    existing_user = conn.execute("SELECT user_id FROM users WHERE username = ?", (username,)).fetchone()
-    if existing_user:
+    # Check if username or email exists
+    existing = conn.execute("SELECT * FROM users WHERE username = ? OR email = ?", (username, email)).fetchone()
+    if existing:
         conn.close()
-        return jsonify({"error": f"Username '{username}' already exists"}), 409
+        return jsonify({"error": "Username or email already exists"}), 400
 
-    # Resolve or Create Team
-    team = conn.execute("SELECT team_id, team_name FROM teams WHERE LOWER(team_name) = LOWER(?)", (team_name,)).fetchone()
+    # Ensure Team exists
+    team = conn.execute("SELECT * FROM teams WHERE team_name = ?", (team_name,)).fetchone()
     now = datetime.datetime.utcnow().isoformat()
+
     if team:
         team_id = team["team_id"]
-        team_name = team["team_name"]
     else:
         team_id = f"team-{uuid.uuid4().hex[:8]}"
         conn.execute("INSERT INTO teams (team_id, team_name, created_at) VALUES (?, ?, ?)", (team_id, team_name, now))
@@ -204,6 +217,108 @@ def register():
         "team_id": team_id,
         "team_name": team_name
     }), 201
+
+# ------------------------------------------------------------------
+# User Chat History Database Endpoints (Max 10 per user/team)
+# ------------------------------------------------------------------
+
+@app.route("/chat/history", methods=["GET", "POST", "DELETE"])
+def chat_history_db():
+    try:
+        if request.method == "GET":
+            username = request.args.get("username", "guest")
+            team_id = request.args.get("team_id")
+            
+            conn = get_db_connection()
+            if team_id:
+                rows = conn.execute("""
+                    SELECT history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at
+                    FROM user_chat_history
+                    WHERE username = ? AND team_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                """, (username, team_id)).fetchall()
+            else:
+                rows = conn.execute("""
+                    SELECT history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at
+                    FROM user_chat_history
+                    WHERE username = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                """, (username,)).fetchall()
+            conn.close()
+
+            # Reverse rows so they return in chronological order (oldest -> newest)
+            history = []
+            for r in reversed(rows):
+                history.append({
+                    "history_id": r["history_id"],
+                    "username": r["username"],
+                    "team_id": r["team_id"],
+                    "team_name": r["team_name"],
+                    "query": r["user_query"],
+                    "answer": r["ai_response"],
+                    "sources_json": r["sources_json"],
+                    "created_at": r["created_at"]
+                })
+
+            return jsonify({"username": username, "history": history}), 200
+
+        elif request.method == "POST":
+            data = request.get_json() or {}
+            username = data.get("username", "guest")
+            team_id = data.get("team_id", "team-alpha")
+            team_name = data.get("team_name", "Team Alpha")
+            query = data.get("query")
+            answer = data.get("answer")
+            sources_json = data.get("sources_json", "[]")
+
+            if not query or not answer:
+                return jsonify({"error": "Missing query or answer"}), 400
+
+            history_id = f"hist-{uuid.uuid4().hex[:10]}"
+            now = datetime.datetime.utcnow().isoformat()
+
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO user_chat_history 
+                (history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (history_id, username, team_id, team_name, query, answer, sources_json, now))
+
+            # Maintain strict max 10 records cap per user in DB
+            cursor.execute("""
+                DELETE FROM user_chat_history 
+                WHERE username = ? AND history_id NOT IN (
+                    SELECT history_id FROM user_chat_history
+                    WHERE username = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                )
+            """, (username, username))
+
+            conn.commit()
+            conn.close()
+
+            return jsonify({
+                "status": "success",
+                "history_id": history_id,
+                "username": username,
+                "team_id": team_id
+            }), 201
+
+        elif request.method == "DELETE":
+            username = request.args.get("username", "guest")
+            conn = get_db_connection()
+            conn.execute("DELETE FROM user_chat_history WHERE username = ?", (username,))
+            conn.commit()
+            conn.close()
+            return jsonify({"status": "cleared", "username": username}), 200
+
+    except Exception as e:
+        logger.exception("Error handling DB chat history")
+        return jsonify({"error": str(e)}), 500
 
 # ------------------------------------------------------------------
 # Admin Users & Teams List
