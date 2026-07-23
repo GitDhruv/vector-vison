@@ -17,7 +17,7 @@ logger = logging.getLogger("auth_service")
 app = Flask(__name__)
 CORS(app)
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "querycraft_super_secret_jwt_key_2026")
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "datalens_super_secret_jwt_key_2026")
 DB_PATH = os.environ.get("AUTH_DB_PATH", os.path.join(os.path.dirname(__file__), "auth.db"))
 
 def get_db_connection():
@@ -78,8 +78,8 @@ def init_db():
 
     # Seed Default Admin and User
     users_to_seed = [
-        ("user-admin-1", "admin", "admin@querycraft.ai", generate_password_hash("admin123"), "ROLE_ADMIN", "team-alpha"),
-        ("user-std-1", "user", "user@querycraft.ai", generate_password_hash("user123"), "ROLE_USER", "team-alpha")
+        ("user-admin-1", "admin", "admin@datalens.ai", generate_password_hash("admin123"), "ROLE_ADMIN", "team-alpha"),
+        ("user-std-1", "user", "user@datalens.ai", generate_password_hash("user123"), "ROLE_USER", "team-alpha")
     ]
     for uid, uname, email, phash, role, tid in users_to_seed:
         cursor.execute("INSERT OR IGNORE INTO users (user_id, username, email, password_hash, role, team_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", 
