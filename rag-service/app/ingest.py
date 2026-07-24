@@ -125,8 +125,14 @@ def ingest_file_text(filename, text_content, team_id="team-alpha"):
 def ingest_file(file_path, team_id="team-alpha"):
     filename = Path(file_path).name
     try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            content = f.read()
+        if str(file_path).lower().endswith(".pdf"):
+            import pypdf
+            reader = pypdf.PdfReader(file_path)
+            content = "\n".join([page.extract_text() or "" for page in reader.pages])
+            logger.info(f"Extracted {len(content)} chars from PDF file '{filename}'")
+        else:
+            with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+                content = f.read()
         return ingest_file_text(filename, content, team_id=team_id)
     except Exception as e:
         logger.error(f"Error reading file {file_path}: {e}")
