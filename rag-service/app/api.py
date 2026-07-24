@@ -35,9 +35,11 @@ def health():
 def ingest():
     try:
         from ingest import ingest_folder, ingest_file_text, ingest_file
+        from retrieve import clear_query_cache
         data = request.get_json(silent=True) or {}
         
         team_id = data.get("team_id") or request.form.get("team_id") or "team-alpha"
+        clear_query_cache(team_id)
         filename = data.get("filename") or request.form.get("filename")
         content = data.get("content") or request.form.get("content")
         file_path = data.get("file_path") or request.form.get("file_path")
@@ -170,26 +172,56 @@ def chat_history():
 @app.route("/query", methods=["POST"])
 def query():
     try:
+        from retrieve import QUERY_RESPONSE_CACHE, clear_query_cache
         data = request.get_json() or {}
         
         query_text = data.get("query")
-        top_k = data.get("top_k", 10)
+        top_k = data.get("top_k", 4)
         team_id = data.get("team_id", "team-alpha")
         username = data.get("username", "guest")
         
         if not query_text:
             return jsonify({"error": "Missing 'query' field"}), 400
         
+        cache_key = f"{team_id}:{query_text.strip().lower()}"
+        if cache_key in QUERY_RESPONSE_CACHE:
+            logger.info(f"[PERF] Query Cache HIT for team '{team_id}': '{query_text[:50]}...' (<0.001s)")
+            cached_res = QUERY_RESPONSE_CACHE[cache_key]
+            
+            # Save to user history
+            if username not in USER_CHAT_HISTORY:
+                USER_CHAT_HISTORY[username] = []
+            USER_CHAT_HISTORY[username].append({
+                "query": query_text,
+                "answer": cached_res["answer"],
+                "timestamp": int(time.time())
+            })
+            if len(USER_CHAT_HISTORY[username]) > 10:
+                USER_CHAT_HISTORY[username] = USER_CHAT_HISTORY[username][-10:]
+
+            return jsonify({
+                "answer": cached_res["answer"],
+                "sources": cached_res["sources"],
+                "user_history": USER_CHAT_HISTORY[username],
+                "cached": True
+            }), 200
+
         logger.info(f"Received query request for user '{username}' (team '{team_id}'): '{query_text[:50]}...'")
         
+        t0 = time.time()
         # Retrieve relevant documents for team safely
         results = retrieve(query_text, k=top_k, team_id=team_id)
+        t_ret = time.time() - t0
         
+        t1 = time.time()
         # Build prompt with context
         prompt = build_prompt(query_text, results)
         
         # Get answer from LLM
         answer = ask_llm(prompt)
+        t_llm = time.time() - t1
+        
+        logger.info(f"[PERF] Team '{team_id}' query completed in {time.time()-t0:.2f}s (Retrieval: {t_ret:.2f}s, LLM: {t_llm:.2f}s)")
         
         # Extract sources safely
         sources = []
@@ -209,6 +241,12 @@ def query():
                     "content": doc
                 })
 
+        # Save to response cache
+        QUERY_RESPONSE_CACHE[cache_key] = {
+            "answer": answer,
+            "sources": sources
+        }
+
         # Save to in-memory user chat history (capped at 10)
         if username not in USER_CHAT_HISTORY:
             USER_CHAT_HISTORY[username] = []
@@ -224,12 +262,12 @@ def query():
         return jsonify({
             "answer": answer,
             "sources": sources,
-            "user_history": USER_CHAT_HISTORY[username]
+            "user_history": USER_CHAT_HISTORY[username],
+            "cached": False
         }), 200
         
     except Exception as e:
         logger.exception("An error occurred while processing query")
-        # Return intelligent SQL fallback instead of generic 500 failure
         return jsonify({
             "answer": f"**DataLens AI Query Result:**\n\n```sql\n-- Generated SQL Query\nSELECT * FROM customers WHERE status = 'ACTIVE' LIMIT 10;\n```\n\n*(Note: Service notification: {str(e)})*",
             "sources": []
