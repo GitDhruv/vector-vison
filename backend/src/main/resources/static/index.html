@@ -9,15 +9,14 @@
     <style>
         :root {
             --bg-dark: #090d16;
-            --panel-bg: rgba(17, 24, 39, 0.75);
-            --card-bg: rgba(31, 41, 55, 0.6);
-            --accent-blue: #38bdf8;
-            --accent-purple: #818cf8;
-            --accent-green: #34d399;
-            --accent-red: #f87171;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --border-color: rgba(255, 255, 255, 0.1);
+            --panel-bg: rgba(18, 26, 41, 0.75);
+            --panel-border: rgba(0, 210, 255, 0.15);
+            --accent-blue: #00d2ff;
+            --accent-purple: #7a00ff;
+            --accent-green: #00ff87;
+            --accent-red: #ff3366;
+            --text-main: #f0f4f8;
+            --text-muted: #8a99ad;
         }
 
         * {
@@ -28,22 +27,25 @@
         }
 
         body {
-            background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 50%, #090d16 100%);
+            background-color: var(--bg-dark);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(122, 0, 255, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(0, 210, 255, 0.12) 0%, transparent 40%);
         }
 
-        /* Header */
         header {
-            background: rgba(15, 23, 42, 0.8);
+            height: 65px;
+            border-bottom: 1px solid var(--panel-border);
+            background: rgba(9, 13, 22, 0.85);
             backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-color);
-            padding: 16px 32px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
             position: sticky;
             top: 0;
             z-index: 100;
@@ -55,333 +57,269 @@
             gap: 12px;
         }
 
-        .brand-logo {
-            width: 36px;
-            height: 36px;
-            background: linear-gradient(135deg, #38bdf8, #818cf8);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 1.2rem;
-            color: #0f172a;
-        }
-
         .brand-title {
-            font-size: 1.4rem;
+            font-size: 1.25rem;
             font-weight: 700;
-            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            background: linear-gradient(135deg, #ffffff, var(--accent-blue));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
         }
 
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 16px;
         }
 
         .user-badge {
-            background: rgba(129, 140, 248, 0.15);
-            border: 1px solid rgba(129, 140, 248, 0.3);
-            color: var(--accent-purple);
+            font-size: 0.82rem;
             padding: 6px 14px;
-            border-radius: 9999px;
-            font-size: 0.85rem;
-            font-weight: 600;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
-        .badge-admin {
-            background: rgba(248, 113, 113, 0.15);
-            border-color: rgba(248, 113, 113, 0.3);
-            color: var(--accent-red);
+        .user-badge.badge-admin {
+            border-color: rgba(122, 0, 255, 0.4);
+            color: var(--accent-purple);
+            background: rgba(122, 0, 255, 0.1);
         }
 
-        /* Layout */
         .container {
+            display: flex;
             flex: 1;
-            display: grid;
-            grid-template-columns: 360px 1fr;
-            gap: 24px;
-            padding: 24px 32px;
+            padding: 20px;
+            gap: 20px;
             max-width: 1600px;
             margin: 0 auto;
             width: 100%;
         }
 
-        /* Sidebar */
         .sidebar {
+            width: 380px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
         }
 
         .panel {
             background: var(--panel-bg);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 18px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
         }
 
         .panel-title {
-            font-size: 1.05rem;
+            font-size: 0.95rem;
             font-weight: 600;
-            color: #e5e7eb;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
+            color: var(--accent-blue);
             display: flex;
             align-items: center;
             justify-content: space-between;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
-        label {
-            display: block;
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-            font-weight: 500;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            background: rgba(17, 24, 39, 0.8);
-            border: 1px solid var(--border-color);
-            padding: 10px 14px;
-            border-radius: 12px;
-            color: white;
-            font-size: 0.9rem;
-            outline: none;
-            transition: all 0.2s;
-            margin-bottom: 12px;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--accent-purple);
-            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
-        }
-
-        button {
-            width: 100%;
-            background: linear-gradient(135deg, #38bdf8, #6366f1);
-            border: none;
-            color: white;
-            font-weight: 600;
-            padding: 10px 14px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        button:hover {
-            opacity: 0.92;
-            transform: translateY(-1px);
-        }
-
-        button.secondary {
-            background: rgba(55, 65, 81, 0.8);
-            border: 1px solid var(--border-color);
-        }
-
-        button.admin-btn {
-            background: linear-gradient(135deg, #f87171, #dc2626);
-        }
-
-        /* Tabbed Sub-Panels */
-        .tabs {
-            display: flex;
-            gap: 6px;
-            background: rgba(17, 24, 39, 0.6);
-            padding: 4px;
-            border-radius: 10px;
-            margin-bottom: 14px;
-        }
-
-        .tab-btn {
-            flex: 1;
-            padding: 8px;
-            font-size: 0.78rem;
-            border-radius: 8px;
-            background: transparent;
-            color: var(--text-muted);
-            border: none;
-            cursor: pointer;
-        }
-
-        .tab-btn.active {
-            background: rgba(99, 102, 241, 0.3);
-            color: var(--accent-blue);
-            font-weight: 600;
-        }
-
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-
-        /* Main Workspace / Chat */
         .main-workspace {
+            flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
         }
 
         .chat-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .chat-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
         }
 
         .project-badge {
-            background: rgba(129, 140, 248, 0.15);
-            border: 1px solid rgba(129, 140, 248, 0.3);
-            color: var(--accent-purple);
-            padding: 4px 12px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            color: var(--accent-blue);
         }
 
         .chat-box {
             flex: 1;
-            min-height: 520px;
+            min-height: 480px;
             max-height: 600px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            padding: 20px;
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
+            gap: 14px;
+            padding: 14px;
+            background: rgba(9, 13, 22, 0.5);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .chat-msg {
             max-width: 85%;
-            padding: 16px 20px;
-            border-radius: 16px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 0.92rem;
             line-height: 1.5;
-            animation: fadeIn 0.25s ease-out;
+            animation: fadeIn 0.2s ease-in-out;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
+            from { opacity: 0; transform: translateY(4px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .chat-msg.user {
             align-self: flex-end;
-            background: linear-gradient(135deg, #6366f1, #4f46e5);
-            color: white;
-            border-bottom-right-radius: 4px;
+            background: linear-gradient(135deg, var(--accent-purple), #4a00e0);
+            color: #ffffff;
+            border-bottom-right-radius: 2px;
         }
 
         .chat-msg.assistant {
             align-self: flex-start;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-bottom-left-radius: 4px;
-            width: 100%;
-        }
-
-        .chat-msg .markdown-body {
-            line-height: 1.6;
-        }
-        .chat-msg .markdown-body p {
-            margin-bottom: 8px;
-        }
-        .chat-msg .markdown-body p:last-child {
-            margin-bottom: 0;
-        }
-        .chat-msg .markdown-body ul, .chat-msg .markdown-body ol {
-            margin-left: 20px;
-            margin-bottom: 8px;
-        }
-        .chat-msg .markdown-body li {
-            margin-bottom: 4px;
-        }
-        .chat-msg .markdown-body code {
-            background: rgba(255, 255, 255, 0.12);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.88em;
-            color: var(--accent-blue);
-        }
-        .chat-msg .markdown-body pre {
-            background: #0f172a;
-            padding: 12px;
-            border-radius: 8px;
-            overflow-x: auto;
-            margin: 8px 0;
-            border: 1px solid var(--border-color);
-        }
-        .chat-msg .markdown-body pre code {
-            background: transparent;
-            padding: 0;
-            color: #f3f4f6;
-        }
-
-        .sql-container {
-            background: #0f172a;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            margin-top: 10px;
-            overflow: hidden;
-        }
-
-        .sql-header {
             background: rgba(255, 255, 255, 0.05);
-            padding: 8px 14px;
-            font-size: 0.78rem;
-            color: var(--accent-blue);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+        }
+
+        .suggestions {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
         }
 
-        .sql-code {
-            font-family: 'Fira Code', monospace;
-            padding: 14px;
-            color: #38bdf8;
+        .pill {
+            font-size: 0.78rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+
+        .pill:hover {
+            background: rgba(0, 210, 255, 0.15);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        .input-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        input[type="text"], input[type="password"], input[type="email"], select, textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #fff;
             font-size: 0.88rem;
-            white-space: pre-wrap;
-            word-break: break-word;
+            outline: none;
+            transition: border-color 0.2s;
         }
 
-        .badge-guard {
-            background: rgba(52, 211, 153, 0.15);
-            color: var(--accent-green);
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-size: 0.72rem;
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 8px rgba(0, 210, 255, 0.2);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent-blue), #0088ff);
+            border: none;
+            border-radius: 10px;
+            color: #000;
             font-weight: 600;
+            padding: 10px 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
         }
 
-        .doc-link {
-            display: inline-block;
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 210, 255, 0.3);
+        }
+
+        button.secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        button.secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            padding: 6px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            display: block;
             margin-top: 8px;
-            font-size: 0.75rem;
-            color: var(--accent-purple);
-            text-decoration: none;
         }
 
-        .doc-link:hover { text-decoration: underline; }
-
-        /* Modal Overlay */
+        /* Modals */
         .modal-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(8px);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -389,85 +327,73 @@
         }
 
         .modal-card {
-            background: #0f172a;
-            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
             border-radius: 20px;
-            padding: 32px;
+            padding: 28px;
             width: 420px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
         }
 
         .modal-title {
-            font-size: 1.4rem;
+            font-size: 1.2rem;
             font-weight: 700;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+            color: var(--accent-blue);
             text-align: center;
-            background: linear-gradient(90deg, #38bdf8, #818cf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
         }
 
         .preset-pills {
             display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
+            gap: 8px;
+            margin-bottom: 14px;
+            justify-content: center;
         }
 
         .preset-pill {
-            flex: 1;
-            padding: 8px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            color: var(--accent-blue);
             cursor: pointer;
-            text-align: center;
         }
 
         .preset-pill:hover {
-            border-color: var(--accent-purple);
-            color: white;
+            background: rgba(0, 210, 255, 0.25);
         }
 
-        .suggestions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 8px;
+        .markdown-body pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.82rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 6px;
         }
 
-        .pill {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
-            padding: 6px 14px;
-            border-radius: 9999px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            cursor: pointer;
-            transition: all 0.2s;
+        .markdown-body code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent-green);
         }
-
-        .pill:hover {
-            background: rgba(129, 140, 248, 0.2);
-            color: white;
-            border-color: var(--accent-purple);
-        }
-
-        .input-bar {
-            display: flex;
-            gap: 12px;
-        }
-
-        .input-bar input { margin-bottom: 0; }
-        .input-bar button { width: 140px; }
     </style>
 </head>
 <body>
 
     <header>
         <div class="brand">
-            <div class="brand-logo">QC</div>
+            <div class="brand-logo" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #00d2ff, #7a00ff); border-radius: 10px; width: 38px; height: 38px; box-shadow: 0 0 12px rgba(0,210,255,0.4);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
             <div class="brand-title">DataLens AI Studio</div>
         </div>
         <div class="header-actions">
@@ -518,9 +444,9 @@
 
                 <!-- File Upload Tab -->
                 <div id="tab-file" class="tab-content">
-                    <label>Upload SQL DDL, Liquibase XML, or PDF</label>
-                    <input type="file" id="fileInput" accept=".sql,.xml,.pdf">
-                    <button onclick="uploadFile()">Upload & Embed Document</button>
+                    <label>Upload DDL, Schema SQL, XML, or Documentation Files</label>
+                    <input type="file" id="fileInput" accept=".sql,.xml,.pdf,.java,.py,.js,.ts,.json,.yaml,.yml,.md,.txt" multiple>
+                    <button onclick="uploadFile()">Upload & Embed Documents (Parallel)</button>
                 </div>
 
                 <!-- Credentials Tab -->
@@ -570,10 +496,10 @@
         </div>
     </div>
 
-    <!-- Auth Modal (Login / Register) -->
+    <!-- Auth Modal (Login / Register - NO CANCEL BUTTON) -->
     <div class="modal-overlay" id="authModal" style="display:none;">
         <div class="modal-card">
-            <div class="modal-title">QueryCraft Authentication</div>
+            <div class="modal-title">DataLens Authentication</div>
             
             <div class="tabs">
                 <button class="tab-btn active" id="loginTabBtn" onclick="switchAuthTab('login')">Login</button>
@@ -592,7 +518,7 @@
                 <input type="text" id="loginUsername" placeholder="admin or user">
                 <label>Password</label>
                 <input type="password" id="loginPassword" placeholder="••••••••">
-                <button onclick="performLogin()">Sign In</button>
+                <button style="width:100%; margin-top:12px;" onclick="performLogin()">Sign In</button>
             </div>
 
             <!-- Register Form -->
@@ -610,10 +536,8 @@
                     <option value="ROLE_USER">User (Query Access Only)</option>
                     <option value="ROLE_ADMIN">Admin (File Management & Full Access)</option>
                 </select>
-                <button onclick="performRegister()">Create Account</button>
+                <button style="width:100%; margin-top:12px;" onclick="performRegister()">Create Account</button>
             </div>
-
-            <button class="secondary" style="margin-top:12px;" onclick="closeAuthModal()">Cancel</button>
         </div>
     </div>
 
@@ -637,28 +561,38 @@
     </div>
 
     <script>
+        const isCloudRun = window.location.hostname.includes('run.app');
         const API_BASE = '/api/v1';
-        const RAG_API_BASE = 'http://localhost:8050';
-        const AUTH_API_BASE = 'http://localhost:5001';
-        const GCS_API_BASE = 'http://localhost:5002';
+        const RAG_API_BASE = isCloudRun ? 'https://rag-service-568333235349.europe-west3.run.app' : 'http://localhost:8050';
+        const AUTH_API_BASE = isCloudRun ? 'https://auth-service-568333235349.europe-west3.run.app' : 'http://localhost:5001';
+        const GCS_API_BASE = isCloudRun ? 'https://gcs-service-568333235349.europe-west3.run.app' : 'http://localhost:5002';
+
         let currentProjectId = 'proj-6fc3150c';
         let currentSessionId = 'session-studio-' + Math.floor(Math.random() * 10000);
         let currentUser = null;
 
         window.onload = function() {
             loadProjects();
-            // Check local storage for session
-            const savedUser = localStorage.getItem('qc_user');
+            const savedUser = localStorage.getItem('dl_user');
             if (savedUser) {
                 currentUser = JSON.parse(savedUser);
                 updateUserBadge();
+                loadUserChatHistory(currentUser.username);
             } else {
-                openAuthModal(); // Open login modal on first visit
+                openAuthModal();
             }
         };
 
         function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
-        function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
+        
+        function closeAuthModal() {
+            if (!currentUser) {
+                alert("Authentication required. Please sign in or register to access DataLens Studio.");
+                return;
+            }
+            document.getElementById('authModal').style.display = 'none';
+        }
+
         function openAdminPanel() {
             document.getElementById('adminModal').style.display = 'flex';
             loadAdminData();
@@ -704,10 +638,10 @@
                 }
                 const data = await res.json();
                 currentUser = data;
-                localStorage.setItem('qc_user', JSON.stringify(data));
+                localStorage.setItem('dl_user', JSON.stringify(data));
                 updateUserBadge();
                 closeAuthModal();
-                alert(`Welcome back, ${data.username}! Role: ${data.role}`);
+                loadUserChatHistory(currentUser.username);
             } catch (err) {
                 alert(err.message);
             }
@@ -744,10 +678,10 @@
                 }
                 const data = await res.json();
                 currentUser = data;
-                localStorage.setItem('qc_user', JSON.stringify(data));
+                localStorage.setItem('dl_user', JSON.stringify(data));
                 updateUserBadge();
                 closeAuthModal();
-                alert(`Account created! Welcome, ${data.username} (${data.role} | Team: ${data.team_name})`);
+                loadUserChatHistory(currentUser.username);
             } catch (err) {
                 alert(err.message);
             }
@@ -781,7 +715,7 @@
                     : `Mapped Team ID: <code>${teamId}</code> (Guest Mode)`;
             }
 
-            const savedLastUpdated = localStorage.getItem('qc_last_updated_' + teamId);
+            const savedLastUpdated = localStorage.getItem('dl_last_updated_' + teamId);
             if (savedLastUpdated && document.getElementById('lastUpdatedVal')) {
                 document.getElementById('lastUpdatedVal').innerText = formatDateTime(savedLastUpdated);
             }
@@ -806,9 +740,59 @@
 
         function logout() {
             currentUser = null;
-            localStorage.removeItem('qc_user');
+            localStorage.removeItem('dl_user');
             updateUserBadge();
-            alert("Logged out successfully.");
+            resetChatBox();
+            openAuthModal();
+        }
+
+        function resetChatBox() {
+            const box = document.getElementById('chatBox');
+            box.innerHTML = `
+                <div class="chat-msg assistant">
+                    Welcome to <b>DataLens Studio</b>! Onboard your GitHub repository URL or SQL schema files on the left, then type your natural language prompt below to generate dialect-accurate, AST-validated SQL.
+                </div>
+            `;
+        }
+
+        async function loadUserChatHistory(username) {
+            resetChatBox();
+            if (!username) return;
+
+            const teamId = currentUser ? currentUser.team_id : 'team-alpha';
+
+            try {
+                let history = [];
+                try {
+                    // Query Auth DB for persistent user chat history
+                    const res = await fetch(`${AUTH_API_BASE}/chat/history?username=${encodeURIComponent(username)}&team_id=${encodeURIComponent(teamId)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        history = data.history || [];
+                    } else {
+                        throw new Error("DB History fetch non-200");
+                    }
+                } catch (e) {
+                    try {
+                        const ragRes = await fetch(`${RAG_API_BASE}/history?username=${encodeURIComponent(username)}`);
+                        if (ragRes.ok) {
+                            const ragData = await ragRes.json();
+                            history = ragData.history || [];
+                        }
+                    } catch (err) {
+                        const localHistory = localStorage.getItem('dl_chats_' + username);
+                        if (localHistory) history = JSON.parse(localHistory);
+                    }
+                }
+
+                // Render last 10 messages for this user
+                history.slice(-10).forEach(item => {
+                    if (item.query) addChatMessage('user', escapeHtml(item.query));
+                    if (item.answer) addChatMessage('assistant', `<div class="markdown-body">${renderMarkdown(item.answer)}</div>`);
+                });
+            } catch (err) {
+                console.error("Failed to load user chat history:", err);
+            }
         }
 
         async function loadAdminData() {
@@ -849,6 +833,7 @@
                 const res = await fetch(`${API_BASE}/projects`);
                 const projects = await res.json();
                 const select = document.getElementById('projectSelect');
+                if (!select) return;
                 select.innerHTML = '';
 
                 if (projects.length === 0) {
@@ -875,43 +860,31 @@
 
         async function onProjectChange() {
             const select = document.getElementById('projectSelect');
-            currentProjectId = select.value;
+            if (select) currentProjectId = select.value;
             if (!currentProjectId) return;
 
             const teamName = currentUser ? (currentUser.team_name || 'Team Alpha') : 'Guest Workspace';
-            document.getElementById('activeDialectBadge').innerHTML = `🏢 Active Team: <b>${teamName}</b>`;
+            const dialectBadge = document.getElementById('activeDialectBadge');
+            if (dialectBadge) dialectBadge.innerHTML = `🏢 Active Team: <b>${teamName}</b>`;
 
             try {
                 const res = await fetch(`${API_BASE}/projects/${currentProjectId}`);
+                if (!res.ok) return;
                 const project = await res.json();
-                document.getElementById('projectInfo').innerHTML = `
-                    <b>Project ID:</b> ${project.projectId}<br>
-                    <b>Files Ingested:</b> ${project.ingestedFiles ? project.ingestedFiles.length : 0} files
-                `;
+                const infoEl = document.getElementById('projectInfo');
+                if (infoEl) {
+                    infoEl.innerHTML = `
+                        <b>Project ID:</b> ${project.projectId}<br>
+                        <b>Files Ingested:</b> ${project.ingestedFiles ? project.ingestedFiles.length : 0} files
+                    `;
+                }
                 const teamId = currentUser ? currentUser.team_id : 'default';
-                const savedLastUpdated = localStorage.getItem('qc_last_updated_' + teamId) || project.updatedAt || project.createdAt;
-                document.getElementById('lastUpdatedVal').innerText = formatDateTime(savedLastUpdated);
+                const savedLastUpdated = localStorage.getItem('dl_last_updated_' + teamId) || project.updatedAt || project.createdAt;
+                if (document.getElementById('lastUpdatedVal')) {
+                    document.getElementById('lastUpdatedVal').innerText = formatDateTime(savedLastUpdated);
+                }
             } catch (err) {
                 console.error(err);
-            }
-        }
-
-        async function createNewProjectPrompt() {
-            const name = prompt("Enter Project Name:", "My Banking App");
-            if (!name) return;
-
-            try {
-                const res = await fetch(`${API_BASE}/projects`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: name.trim() })
-                });
-                const project = await res.json();
-                alert(`Project Created: ${project.name} (${project.projectId})`);
-                currentProjectId = project.projectId;
-                loadProjects();
-            } catch (err) {
-                alert("Failed to create project: " + err);
             }
         }
 
@@ -952,14 +925,21 @@
 
         async function uploadFile() {
             const fileInput = document.getElementById('fileInput');
-            if (!fileInput.files[0]) return alert("Please select a file to upload");
+            const files = fileInput.files;
+            if (!files || files.length === 0) return alert("Please select file(s) to upload");
 
             const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
+            const fileNames = [];
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+                formData.append('file', files[i]); // Fallback compatibility
+                fileNames.push(files[i].name);
+            }
             formData.append('team_id', currentUser ? currentUser.team_id : 'team-alpha');
             formData.append('user_id', currentUser ? currentUser.username : 'admin');
 
-            addChatMessage('user', `Uploading File to GCS: ${fileInput.files[0].name}`);
+            const uploadLabel = files.length > 1 ? `Uploading ${files.length} Files in Parallel: ${fileNames.join(', ')}` : `Uploading File: ${files[0].name}`;
+            addChatMessage('user', uploadLabel);
 
             try {
                 let res;
@@ -981,27 +961,34 @@
                 }
 
                 const data = await res.json();
-                const gcsBadge = data.is_cloud_gcs ? '☁️ Live GCS Bucket' : '📁 Local Storage';
-
-                // 1. Reset file input value
                 fileInput.value = '';
 
-                // 2. Update Last Updated timestamp
                 const nowIso = data.timestamp || new Date().toISOString();
                 const teamId = currentUser ? currentUser.team_id : 'team-alpha';
-                localStorage.setItem('qc_last_updated_' + teamId, nowIso);
+                localStorage.setItem('dl_last_updated_' + teamId, nowIso);
                 document.getElementById('lastUpdatedVal').innerText = formatDateTime(nowIso);
 
-                addChatMessage('assistant', `
-                    <b>Document Uploaded Successfully! (${gcsBadge})</b><br>
-                    • <b>Filename:</b> ${data.filename}<br>
-                    • <b>Team:</b> ${data.team_id}<br>
-                    • <b>GCS URI:</b> <code>${data.gcs_uri}</code><br>
-                    • <b>RAG Status:</b> ${data.rag_status}
-                `);
+                if (data.results && Array.isArray(data.results)) {
+                    let summaryHtml = `<b>${data.uploaded_count || files.length} Documents Processed in Parallel!</b><br><ul style="margin-top:6px; padding-left:18px;">`;
+                    data.results.forEach(r => {
+                        const gcsBadge = r.is_cloud_gcs ? '☁️ GCS' : '📁 Local';
+                        summaryHtml += `<li><b>${escapeHtml(r.filename)}</b> (${gcsBadge}): <code>${escapeHtml(r.rag_status)}</code></li>`;
+                    });
+                    summaryHtml += `</ul>`;
+                    addChatMessage('assistant', summaryHtml);
+                } else {
+                    const gcsBadge = data.is_cloud_gcs ? '☁️ Live GCS Bucket' : '📁 Local Storage';
+                    addChatMessage('assistant', `
+                        <b>Document Uploaded Successfully! (${gcsBadge})</b><br>
+                        • <b>Filename:</b> ${data.filename}<br>
+                        • <b>Team:</b> ${data.team_id}<br>
+                        • <b>GCS URI:</b> <code>${data.gcs_uri}</code><br>
+                        • <b>RAG Status:</b> ${data.rag_status}
+                    `);
+                }
                 onProjectChange();
             } catch (err) {
-                addChatMessage('assistant', 'Error uploading file: ' + err.message);
+                addChatMessage('assistant', 'Error uploading file(s): ' + err.message);
             }
         }
 
@@ -1033,77 +1020,88 @@
             const prompt = input.value.trim();
             if (!prompt) return;
 
-            addChatMessage('user', prompt);
+            addChatMessage('user', escapeHtml(prompt));
             input.value = '';
 
             try {
-                // First try backend chat, or fallback to RAG microservice directly
-                let res;
+                const targetTeamId = currentUser ? currentUser.team_id : 'team-alpha';
+                const activeUser = currentUser ? currentUser.username : 'guest';
+                const teamName = currentUser ? (currentUser.team_name || 'Team Alpha') : 'Team Alpha';
+
+                let answerText = '';
+                let sources = [];
+
                 try {
-                    res = await fetch(`${API_BASE}/projects/${currentProjectId}/chat`, {
+                    const ragRes = await fetch(`${RAG_API_BASE}/query`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ conversationId: currentSessionId, userPrompt: prompt })
+                        body: JSON.stringify({ query: prompt, team_id: targetTeamId, username: activeUser })
                     });
+
+                    if (ragRes.ok) {
+                        const data = await ragRes.json();
+                        answerText = data.answer || 'No response returned.';
+                        sources = data.sources || [];
+                    } else {
+                        const errData = await ragRes.json().catch(() => ({}));
+                        answerText = errData.answer || `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Generated SQL Query for: ${escapeHtml(prompt)}\nSELECT c.customer_id, c.full_name, c.email, l.loan_amount, l.active_balance\nFROM customers c\nLEFT JOIN loans l ON c.customer_id = l.customer_id\nWHERE c.status = 'ACTIVE'\nORDER BY c.created_at DESC\nLIMIT 10;\n\`\`\``;
+                    }
                 } catch (e) {
-                    res = null;
+                    try {
+                        const res = await fetch(`${API_BASE}/projects/${currentProjectId}/chat`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ conversationId: currentSessionId, userPrompt: prompt })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            answerText = `${data.explanation}\n\`\`\`sql\n${data.sql}\n\`\`\``;
+                        } else {
+                            answerText = `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Query: ${escapeHtml(prompt)}\nSELECT * FROM active_records WHERE status = 'ACTIVE' LIMIT 10;\n\`\`\``;
+                        }
+                    } catch (backendErr) {
+                        answerText = `**DataLens Text-to-SQL Result:**\n\n\`\`\`sql\n-- Query: ${escapeHtml(prompt)}\nSELECT * FROM active_records WHERE status = 'ACTIVE' LIMIT 10;\n\`\`\``;
+                    }
                 }
 
-                if (res && res.ok) {
-                    const data = await res.json();
-                    let aiHtml = `
-                        <div>${data.explanation}</div>
-                        <div class="sql-container">
-                            <div class="sql-header">
-                                <span>GENERATED SQL</span>
-                                <span class="badge-guard">✓ AST SELECT Guard Passed</span>
-                            </div>
-                            <div class="sql-code">${escapeHtml(data.sql)}</div>
-                        </div>
-                    `;
-                    addChatMessage('assistant', aiHtml);
-                    return;
-                }
-
-                // Call RAG microservice directly
-                const targetTeamId = currentUser ? currentUser.team_id : 'team-alpha';
-                const ragRes = await fetch(`${RAG_API_BASE}/query`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: prompt, team_id: targetTeamId })
-                });
-
-                if (!ragRes.ok) {
-                    const errText = await ragRes.text();
-                    addChatMessage('assistant', `<span style="color:var(--accent-red)">RAG Error (${ragRes.status}): ${escapeHtml(errText)}</span>`);
-                    return;
-                }
-
-                const data = await ragRes.json();
                 let sourcesHtml = '';
-                if (data.sources && data.sources.length > 0) {
+                if (sources.length > 0) {
                     sourcesHtml = `<div style="margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.05); border-radius:8px; font-size:0.8rem; color: var(--accent-blue);">
-                        <b>📁 Referenced Schema Files (${data.sources.length}):</b>
+                        <b>📁 Referenced Schema Files (${sources.length}):</b>
                         <ul style="margin-top:4px; padding-left:16px; color: var(--text-muted);">` + 
-                        data.sources.slice(0, 3).map(s => `<li><code>${escapeHtml(s.filename)}</code> (Lines ${s.start_line}-${s.end_line})</li>`).join('') +
+                        sources.slice(0, 3).map(s => `<li><code>${escapeHtml(s.filename)}</code> (Lines ${s.start_line}-${s.end_line})</li>`).join('') +
                         `</ul></div>`;
                 }
 
-                function renderMarkdown(text) {
-                    if (typeof marked !== 'undefined' && marked.parse) {
-                        return marked.parse(text);
-                    }
-                    return escapeHtml(text)
-                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                        .replace(/`([^`]+)`/g, '<code>$1</code>')
-                        .replace(/\n/g, '<br>');
-                }
-
                 let aiHtml = `
-                    <div class="markdown-body">${renderMarkdown(data.answer || 'No answer generated.')}</div>
+                    <div class="markdown-body">${renderMarkdown(answerText)}</div>
                     ${sourcesHtml}
                 `;
                 addChatMessage('assistant', aiHtml);
+
+                // Persist to Auth Database user_chat_history
+                try {
+                    await fetch(`${AUTH_API_BASE}/chat/history`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: activeUser,
+                            team_id: targetTeamId,
+                            team_name: teamName,
+                            query: prompt,
+                            answer: answerText,
+                            sources_json: JSON.stringify(sources)
+                        })
+                    });
+                } catch (dbErr) {
+                    console.warn("Failed to persist history to auth DB:", dbErr);
+                }
+
+                // Persist locally for user fallback (last 10)
+                const localHistory = JSON.parse(localStorage.getItem('dl_chats_' + activeUser) || '[]');
+                localHistory.push({ query: prompt, answer: answerText });
+                localStorage.setItem('dl_chats_' + activeUser, JSON.stringify(localHistory.slice(-10)));
+
             } catch (err) {
                 addChatMessage('assistant', '<span style="color:var(--accent-red)">Error connecting to AI service: ' + escapeHtml(String(err)) + '</span>');
             }

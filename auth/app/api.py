@@ -17,56 +17,121 @@ logger = logging.getLogger("auth_service")
 app = Flask(__name__)
 CORS(app)
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "querycraft_super_secret_jwt_key_2026")
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "datalens_super_secret_jwt_key_2026")
 DB_PATH = os.environ.get("AUTH_DB_PATH", os.path.join(os.path.dirname(__file__), "auth.db"))
 
+POSTGRES_HOST = os.environ.get("POSTGRES_HOST")
+POSTGRES_DB = os.environ.get("POSTGRES_DB", "datalens")
+POSTGRES_USER = os.environ.get("POSTGRES_USER", "postgres")
+POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "postgres")
+POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5432")
+
+def is_postgres():
+    return bool(POSTGRES_HOST)
+
 def get_db_connection():
+    if POSTGRES_HOST:
+        try:
+            import psycopg2
+            from psycopg2.extras import RealDictCursor
+            conn = psycopg2.connect(
+                host=POSTGRES_HOST,
+                database=POSTGRES_DB,
+                user=POSTGRES_USER,
+                password=POSTGRES_PASSWORD,
+                port=POSTGRES_PORT,
+                cursor_factory=RealDictCursor
+            )
+            return conn
+        except Exception as e:
+            logger.warning(f"Could not connect to Postgres at {POSTGRES_HOST}: {e}. Fallback to SQLite.")
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
+def execute_query(conn, query_sql, params=()):
+    cursor = conn.cursor()
+    if is_postgres():
+        pg_sql = query_sql.replace("?", "%s")
+        cursor.execute(pg_sql, params)
+    else:
+        cursor.execute(query_sql, params)
+    return cursor
+
+def fetchall_query(conn, query_sql, params=()):
+    cursor = conn.cursor()
+    if is_postgres():
+        pg_sql = query_sql.replace("?", "%s")
+        cursor.execute(pg_sql, params)
+        return cursor.fetchall()
+    else:
+        cursor.execute(query_sql, params)
+        return cursor.fetchall()
+
+def fetchone_query(conn, query_sql, params=()):
+    cursor = conn.cursor()
+    if is_postgres():
+        pg_sql = query_sql.replace("?", "%s")
+        cursor.execute(pg_sql, params)
+        return cursor.fetchone()
+    else:
+        cursor.execute(query_sql, params)
+        return cursor.fetchone()
+
 def init_db():
-    logger.info(f"Initializing Auth SQLite DB at: {DB_PATH}")
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    create_teams = """
     CREATE TABLE IF NOT EXISTS teams (
-        team_id TEXT PRIMARY KEY,
-        team_name TEXT NOT NULL UNIQUE,
+        team_id VARCHAR(50) PRIMARY KEY,
+        team_name VARCHAR(100) NOT NULL UNIQUE,
         created_at TEXT NOT NULL
     );
-    """)
+    """
 
-    cursor.execute("""
+    create_users = """
     CREATE TABLE IF NOT EXISTS users (
-        user_id TEXT PRIMARY KEY,
-        username TEXT NOT NULL UNIQUE,
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'ROLE_USER',
-        team_id TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (team_id) REFERENCES teams(team_id)
+        user_id VARCHAR(50) PRIMARY KEY,
+        username VARCHAR(50) NOT NULL UNIQUE,
+        email VARCHAR(100) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        role VARCHAR(20) NOT NULL DEFAULT 'ROLE_USER',
+        team_id VARCHAR(50) NOT NULL,
+        created_at TEXT NOT NULL
     );
-    """)
+    """
 
-    cursor.execute("""
+    create_files = """
     CREATE TABLE IF NOT EXISTS team_files (
-        file_id TEXT PRIMARY KEY,
-        team_id TEXT NOT NULL,
-        file_name TEXT NOT NULL,
-        gcs_uri TEXT NOT NULL,
-        file_type TEXT NOT NULL,
-        file_size_bytes INTEGER NOT NULL DEFAULT 0,
-        uploaded_by_user_id TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (team_id) REFERENCES teams(team_id),
-        FOREIGN KEY (uploaded_by_user_id) REFERENCES users(user_id)
+        file_id VARCHAR(50) PRIMARY KEY,
+        team_id VARCHAR(50) NOT NULL,
+        file_name VARCHAR(255) NOT NULL,
+        gcs_uri VARCHAR(512) NOT NULL,
+        file_type VARCHAR(50) NOT NULL,
+        file_size_bytes BIGINT NOT NULL DEFAULT 0,
+        uploaded_by_user_id VARCHAR(50) NOT NULL,
+        created_at TEXT NOT NULL
     );
-    """)
+    """
 
-    # Seed Default Teams
+    create_history = """
+    CREATE TABLE IF NOT EXISTS user_chat_history (
+        history_id VARCHAR(50) PRIMARY KEY,
+        username VARCHAR(50) NOT NULL,
+        team_id VARCHAR(50) NOT NULL,
+        team_name VARCHAR(100),
+        user_query TEXT NOT NULL,
+        ai_response TEXT NOT NULL,
+        sources_json TEXT,
+        created_at TEXT NOT NULL
+    );
+    """
+
+    for stmt in [create_teams, create_users, create_files, create_history]:
+        cursor.execute(stmt)
+
     now = datetime.datetime.utcnow().isoformat()
     teams_to_seed = [
         ("team-alpha", "Team Alpha"),
@@ -74,22 +139,26 @@ def init_db():
         ("team-engineering", "Team Engineering")
     ]
     for tid, tname in teams_to_seed:
-        cursor.execute("INSERT OR IGNORE INTO teams (team_id, team_name, created_at) VALUES (?, ?, ?)", (tid, tname, now))
+        try:
+            execute_query(conn, "INSERT INTO teams (team_id, team_name, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", (tid, tname, now))
+        except Exception:
+            pass
 
-    # Seed Default Admin and User
     users_to_seed = [
-        ("user-admin-1", "admin", "admin@querycraft.ai", generate_password_hash("admin123"), "ROLE_ADMIN", "team-alpha"),
-        ("user-std-1", "user", "user@querycraft.ai", generate_password_hash("user123"), "ROLE_USER", "team-alpha")
+        ("user-admin-1", "admin", "admin@datalens.ai", generate_password_hash("admin123"), "ROLE_ADMIN", "team-alpha"),
+        ("user-std-1", "user", "user@datalens.ai", generate_password_hash("user123"), "ROLE_USER", "team-alpha")
     ]
     for uid, uname, email, phash, role, tid in users_to_seed:
-        cursor.execute("INSERT OR IGNORE INTO users (user_id, username, email, password_hash, role, team_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", 
-                       (uid, uname, email, phash, role, tid, now))
+        try:
+            execute_query(conn, "INSERT INTO users (user_id, username, email, password_hash, role, team_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", 
+                          (uid, uname, email, phash, role, tid, now))
+        except Exception:
+            pass
 
     conn.commit()
     conn.close()
-    logger.info("Auth SQLite DB Initialized successfully.")
+    logger.info("Auth Service DB Initialized successfully.")
 
-# Run init DB on startup
 init_db()
 
 def generate_jwt_token(username, role, team_id, team_name):
@@ -123,19 +192,19 @@ def login():
         return jsonify({"error": "Username and password are required"}), 400
 
     conn = get_db_connection()
-    user = conn.execute("""
+    user = fetchone_query(conn, """
         SELECT u.*, t.team_name 
         FROM users u 
         JOIN teams t ON u.team_id = t.team_id 
         WHERE u.username = ?
-    """, (username,)).fetchone()
+    """, (username,))
     conn.close()
 
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Invalid username or password"}), 401
 
     token = generate_jwt_token(user["username"], user["role"], user["team_id"], user["team_name"])
-    logger.info(f"User '{username}' logged in successfully for team '{user['team_name']}' with role '{user['role']}'")
+    logger.info(f"User '{username}' logged in successfully for team '{user['team_name']}'")
 
     return jsonify({
         "token": token,
@@ -147,7 +216,7 @@ def login():
     }), 200
 
 # ------------------------------------------------------------------
-# Register Endpoint (With Team Onboarding)
+# Register Endpoint
 # ------------------------------------------------------------------
 @app.route("/auth/register", methods=["POST"])
 def register():
@@ -162,30 +231,26 @@ def register():
         return jsonify({"error": "Username and password are required"}), 400
 
     conn = get_db_connection()
-    
-    # Check if username exists
-    existing_user = conn.execute("SELECT user_id FROM users WHERE username = ?", (username,)).fetchone()
-    if existing_user:
+    existing = fetchone_query(conn, "SELECT * FROM users WHERE username = ? OR email = ?", (username, email))
+    if existing:
         conn.close()
-        return jsonify({"error": f"Username '{username}' already exists"}), 409
+        return jsonify({"error": "Username or email already exists"}), 400
 
-    # Resolve or Create Team
-    team = conn.execute("SELECT team_id, team_name FROM teams WHERE LOWER(team_name) = LOWER(?)", (team_name,)).fetchone()
+    team = fetchone_query(conn, "SELECT * FROM teams WHERE team_name = ?", (team_name,))
     now = datetime.datetime.utcnow().isoformat()
+
     if team:
         team_id = team["team_id"]
-        team_name = team["team_name"]
     else:
         team_id = f"team-{uuid.uuid4().hex[:8]}"
-        conn.execute("INSERT INTO teams (team_id, team_name, created_at) VALUES (?, ?, ?)", (team_id, team_name, now))
-        logger.info(f"Auto-created new team: '{team_name}' ({team_id})")
+        execute_query(conn, "INSERT INTO teams (team_id, team_name, created_at) VALUES (?, ?, ?)", (team_id, team_name, now))
 
     role = "ROLE_ADMIN" if requested_role in ["admin", "ROLE_ADMIN"] else "ROLE_USER"
     user_id = f"user-{uuid.uuid4().hex[:8]}"
     email = email or f"{username}@{team_name.lower().replace(' ', '')}.com"
     password_hash = generate_password_hash(password)
 
-    conn.execute("""
+    execute_query(conn, """
         INSERT INTO users (user_id, username, email, password_hash, role, team_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (user_id, username, email, password_hash, role, team_id, now))
@@ -194,7 +259,6 @@ def register():
     conn.close()
 
     token = generate_jwt_token(username, role, team_id, team_name)
-    logger.info(f"New user registered: '{username}' mapped to team '{team_name}' ({team_id}) with role '{role}'")
 
     return jsonify({
         "token": token,
@@ -206,17 +270,115 @@ def register():
     }), 201
 
 # ------------------------------------------------------------------
-# Admin Users & Teams List
+# User Chat History Endpoints (Max 10 per user/team)
+# ------------------------------------------------------------------
+@app.route("/chat/history", methods=["GET", "POST", "DELETE"])
+def chat_history_db():
+    try:
+        if request.method == "GET":
+            username = request.args.get("username", "guest")
+            team_id = request.args.get("team_id")
+            
+            conn = get_db_connection()
+            if team_id:
+                rows = fetchall_query(conn, """
+                    SELECT history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at
+                    FROM user_chat_history
+                    WHERE username = ? AND team_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                """, (username, team_id))
+            else:
+                rows = fetchall_query(conn, """
+                    SELECT history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at
+                    FROM user_chat_history
+                    WHERE username = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                """, (username,))
+            conn.close()
+
+            history = []
+            for r in reversed(rows):
+                history.append({
+                    "history_id": r["history_id"],
+                    "username": r["username"],
+                    "team_id": r["team_id"],
+                    "team_name": r["team_name"],
+                    "query": r["user_query"],
+                    "answer": r["ai_response"],
+                    "sources_json": r["sources_json"],
+                    "created_at": r["created_at"]
+                })
+
+            return jsonify({"username": username, "history": history}), 200
+
+        elif request.method == "POST":
+            data = request.get_json() or {}
+            username = data.get("username", "guest")
+            team_id = data.get("team_id", "team-alpha")
+            team_name = data.get("team_name", "Team Alpha")
+            query = data.get("query")
+            answer = data.get("answer")
+            sources_json = data.get("sources_json", "[]")
+
+            if not query or not answer:
+                return jsonify({"error": "Missing query or answer"}), 400
+
+            history_id = f"hist-{uuid.uuid4().hex[:10]}"
+            now = datetime.datetime.utcnow().isoformat()
+
+            conn = get_db_connection()
+            execute_query(conn, """
+                INSERT INTO user_chat_history 
+                (history_id, username, team_id, team_name, user_query, ai_response, sources_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (history_id, username, team_id, team_name, query, answer, sources_json, now))
+
+            execute_query(conn, """
+                DELETE FROM user_chat_history 
+                WHERE username = ? AND history_id NOT IN (
+                    SELECT history_id FROM user_chat_history
+                    WHERE username = ?
+                    ORDER BY created_at DESC
+                    LIMIT 10
+                )
+            """, (username, username))
+
+            conn.commit()
+            conn.close()
+
+            return jsonify({
+                "status": "success",
+                "history_id": history_id,
+                "username": username,
+                "team_id": team_id
+            }), 201
+
+        elif request.method == "DELETE":
+            username = request.args.get("username", "guest")
+            conn = get_db_connection()
+            execute_query(conn, "DELETE FROM user_chat_history WHERE username = ?", (username,))
+            conn.commit()
+            conn.close()
+            return jsonify({"status": "cleared", "username": username}), 200
+
+    except Exception as e:
+        logger.exception("Error handling DB chat history")
+        return jsonify({"error": str(e)}), 500
+
+# ------------------------------------------------------------------
+# Admin Users List
 # ------------------------------------------------------------------
 @app.route("/admin/users", methods=["GET"])
 def get_users():
     conn = get_db_connection()
-    users = conn.execute("""
+    users = fetchall_query(conn, """
         SELECT u.username, u.email, u.role, u.team_id, t.team_name, u.created_at
         FROM users u
         JOIN teams t ON u.team_id = t.team_id
         ORDER BY u.created_at DESC
-    """).fetchall()
+    """)
     conn.close()
 
     users_list = [
@@ -238,9 +400,9 @@ def get_users():
 @app.route("/admin/metrics", methods=["GET"])
 def get_metrics():
     conn = get_db_connection()
-    user_count = conn.execute("SELECT COUNT(*) as cnt FROM users").fetchone()["cnt"]
-    team_count = conn.execute("SELECT COUNT(*) as cnt FROM teams").fetchone()["cnt"]
-    file_count = conn.execute("SELECT COUNT(*) as cnt FROM team_files").fetchone()["cnt"]
+    user_count = fetchone_query(conn, "SELECT COUNT(*) as cnt FROM users")["cnt"]
+    team_count = fetchone_query(conn, "SELECT COUNT(*) as cnt FROM teams")["cnt"]
+    file_count = fetchone_query(conn, "SELECT COUNT(*) as cnt FROM team_files")["cnt"]
     conn.close()
 
     return jsonify({

@@ -43,8 +43,15 @@ services:
       dockerfile: Dockerfile
     ports:
       - "5001:5001"
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_DB=datalens
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
     env_file:
       - .env
+    depends_on:
+      - postgres
 
   gcs-service:
     build:

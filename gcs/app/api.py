@@ -3,6 +3,7 @@ import uuid
 import datetime
 import logging
 import requests
+import concurrent.futures
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
@@ -91,31 +92,29 @@ def health():
 # ------------------------------------------------------------------
 # File Upload Endpoint
 # ------------------------------------------------------------------
-@app.route("/upload", methods=["POST"])
-def upload_file():
-    if "file" not in request.files:
-        return jsonify({"error": "No file provided in request"}), 400
+def process_single_file(file_item, team_id, user_id):
+    if not file_item or file_item.filename == "":
+        return None
 
-    file = request.files["file"]
-    team_id = request.form.get("team_id", "team-alpha").strip()
-    user_id = request.form.get("user_id", "admin").strip()
-
-    if file.filename == "":
-        return jsonify({"error": "No file selected"}), 400
-
-    filename = secure_filename(file.filename)
+    filename = secure_filename(file_item.filename)
     file_id = f"file-{uuid.uuid4().hex[:8]}"
     destination_blob_name = f"teams/{team_id}/files/{filename}"
 
-    # Upload to GCS / Local Storage
-    gcs_uri, is_gcs = upload_to_gcs(file, destination_blob_name)
+    # Read content before upload so file pointer offset is clean
+    file_item.seek(0)
+    file_content = file_item.read().decode("utf-8", errors="ignore")
 
-    # Trigger RAG service ingestion across potential container/host URLs
+    # Upload to GCS / Local Storage
+    file_item.seek(0)
+    gcs_uri, is_gcs = upload_to_gcs(file_item, destination_blob_name)
+
+    # Trigger RAG service ingestion with team_id & content payload
     rag_status = "RAG Service Offline"
     candidate_urls = [
         config.RAG_SERVICE_URL,
-        "http://host.docker.internal:8050",
+        "https://rag-service-568333235349.europe-west3.run.app",
         "http://rag-service:5000",
+        "http://host.docker.internal:8050",
         "http://172.17.0.1:8050",
         "http://localhost:8050"
     ]
@@ -123,16 +122,27 @@ def upload_file():
         if not rag_url:
             continue
         try:
-            rag_res = requests.post(f"{rag_url}/ingest", timeout=3)
+            rag_res = requests.post(
+                f"{rag_url}/ingest",
+                json={
+                    "team_id": team_id,
+                    "filename": filename,
+                    "content": file_content
+                },
+                timeout=10
+            )
             if rag_res.ok:
-                rag_status = "RAG Indexing Complete"
+                res_data = rag_res.json()
+                chunks = res_data.get("chunks", 0)
+                rag_status = f"RAG Indexing Complete ({chunks} chunks indexed for {team_id})"
                 break
             else:
                 rag_status = f"RAG Indexing Pending ({rag_res.status_code})"
-        except Exception:
+        except Exception as e:
+            logger.warning(f"RAG URL {rag_url} failed for {filename}: {e}")
             continue
 
-    return jsonify({
+    return {
         "file_id": file_id,
         "filename": filename,
         "team_id": team_id,
@@ -141,6 +151,50 @@ def upload_file():
         "is_cloud_gcs": is_gcs,
         "status": "UPLOADED",
         "rag_status": rag_status,
+        "timestamp": datetime.datetime.utcnow().isoformat()
+    }
+
+
+# ------------------------------------------------------------------
+# File Upload Endpoint (Supports Multi-file & Parallel Ingestion)
+# ------------------------------------------------------------------
+@app.route("/upload", methods=["POST"])
+def upload_file():
+    uploaded_files = request.files.getlist("files") or request.files.getlist("file")
+    if not uploaded_files and "file" in request.files:
+        uploaded_files = [request.files["file"]]
+
+    if not uploaded_files:
+        return jsonify({"error": "No file provided in request"}), 400
+
+    team_id = request.form.get("team_id", "team-alpha").strip()
+    user_id = request.form.get("user_id", "admin").strip()
+
+    # Process files in parallel using ThreadPoolExecutor
+    results = []
+    max_workers = min(8, len(uploaded_files))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [executor.submit(process_single_file, f, team_id, user_id) for f in uploaded_files if f and f.filename]
+        for future in concurrent.futures.as_completed(futures):
+            try:
+                res = future.result()
+                if res:
+                    results.append(res)
+            except Exception as e:
+                logger.error(f"Error processing upload: {e}")
+
+    if not results:
+        return jsonify({"error": "No valid files were uploaded"}), 400
+
+    # For single-file upload without 'files' parameter, maintain exact backwards compatibility
+    if len(results) == 1 and "files" not in request.files:
+        return jsonify(results[0]), 201
+
+    return jsonify({
+        "status": "BATCH_UPLOADED",
+        "uploaded_count": len(results),
+        "results": results,
+        "team_id": team_id,
         "timestamp": datetime.datetime.utcnow().isoformat()
     }), 201
 

@@ -92,7 +92,7 @@ steps:
       - '--region=$_LOCATION'
       - '--platform=managed'
       - '--allow-unauthenticated'
-      - '--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID'
+      - '--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID,AZURE_OPENAI_ENDPOINT=https://dbhack2026-apac-704-foundry.services.ai.azure.com,AZURE_OPENAI_API_KEY=7DEQj0CoYpzsug3yn3SlCDKpKXxYe31ZCxweRWEP4odknHNPhPYPJQQJ99CGAC77bzfXJ3w3AAAAACOGxLxi,AZURE_OPENAI_API_VERSION=2024-10-21,AZURE_OPENAI_EMBEDDING_DEPLOYMENT=text-embedding-3-small,AZURE_OPENAI_CHAT_DEPLOYMENT=gpt-5.2'
 
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
