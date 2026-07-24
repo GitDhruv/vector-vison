@@ -575,14 +575,7 @@
 
         window.onload = function() {
             loadProjects();
-            const savedUser = localStorage.getItem('dl_user');
-            if (savedUser) {
-                currentUser = JSON.parse(savedUser);
-                updateUserBadge();
-                loadUserChatHistory(currentUser.username);
-            } else {
-                openAuthModal();
-            }
+            openAuthModal();
         };
 
         function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
