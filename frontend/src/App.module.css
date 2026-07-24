@@ -1,0 +1,80 @@
+.appContainer {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f7fafc 0%, #edf2f7 100%);
+  color: #1f2937;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.appHeader {
+  padding: 2rem 1rem 1rem;
+  text-align: center;
+}
+
+.appHeader h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.appHeader p {
+  margin-top: 0.5rem;
+  color: #4b5563;
+}
+
+.mainContent {
+  width: min(900px, 92%);
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.searchForm {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+}
+
+.searchForm input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.searchForm button {
+  padding: 0.85rem 1.25rem;
+  border: none;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.searchForm button:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.responseCard {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.sourcesSection {
+  margin-top: 0.75rem;
+}
+
+.sourcesSection ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+}
+
+@media (max-width: 640px) {
+  .searchForm {
+    grid-template-columns: 1fr;
+  }
+}
