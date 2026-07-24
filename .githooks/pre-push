@@ -1,0 +1,27 @@
+#!/bin/sh
+
+# Prevent force pushes (-f, --force, --force-with-lease) and direct pushes to main/master
+current_branch="$(git rev-parse --abbrev-ref HEAD)"
+
+# Block any force push flags
+for arg in "$@"; do
+    case "$arg" in
+        -f|--force|--force-with-lease|--force-if-includes)
+            echo "❌ ERROR: Force pushing ('$arg') is strictly disabled!"
+            echo "👉 Force pushes can overwrite commit history and corrupt repositories."
+            exit 1
+            ;;
+    esac
+done
+
+while read local_ref local_sha remote_ref remote_sha
+do
+    if [ "$remote_ref" = "refs/heads/main" ] || [ "$remote_ref" = "refs/heads/master" ]; then
+        echo "❌ ERROR: Direct pushes (including force pushes) to 'main' branch are strictly prohibited!"
+        echo "👉 Please push to your feature branch and create a Pull Request (PR) on GitHub."
+        echo "   Current branch: $current_branch"
+        exit 1
+    fi
+done
+
+exit 0

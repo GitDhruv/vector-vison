@@ -102,7 +102,19 @@ def process_single_file(file_item, team_id, user_id):
 
     # Read content before upload so file pointer offset is clean
     file_item.seek(0)
-    file_content = file_item.read().decode("utf-8", errors="ignore")
+    file_bytes = file_item.read()
+    if filename.lower().endswith(".pdf"):
+        try:
+            import io
+            import pypdf
+            pdf_reader = pypdf.PdfReader(io.BytesIO(file_bytes))
+            file_content = "\n".join([page.extract_text() or "" for page in pdf_reader.pages])
+            logger.info(f"Extracted {len(file_content)} chars from PDF file '{filename}'")
+        except Exception as pe:
+            logger.error(f"Error parsing PDF '{filename}': {pe}")
+            file_content = file_bytes.decode("utf-8", errors="ignore")
+    else:
+        file_content = file_bytes.decode("utf-8", errors="ignore")
 
     # Upload to GCS / Local Storage
     file_item.seek(0)

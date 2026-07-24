@@ -1,0 +1,15 @@
+#!/bin/sh
+
+# Prevent direct commits on protected branches (main / master)
+branch="$(git rev-parse --abbrev-ref HEAD)"
+
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+    echo "❌ ERROR: Direct commits to the '$branch' branch are strictly prohibited!"
+    echo "👉 Please create a feature branch, commit your changes there, and open a Pull Request (PR)."
+    echo "   Example:"
+    echo "     git checkout -b feature/my-feature"
+    echo "     git commit -m 'your feature description'"
+    exit 1
+fi
+
+exit 0
