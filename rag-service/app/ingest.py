@@ -111,12 +111,13 @@ def ingest_file_text(filename, text_content, team_id="team-alpha"):
             "end_line": chunk["end_line"],
         })
 
-    # Add to default collection
-    default_collection.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
-
     # Add to team-specific collection
     team_col = get_team_collection(team_id)
     team_col.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
+
+    # Only add to default collection if team_id is missing or default
+    if not team_id or team_id in ["default", "team-alpha"]:
+        default_collection.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
 
     logger.info(f"Successfully stored {len(chunks)} chunks in ChromaDB for team '{team_id}'.")
     return len(chunks)

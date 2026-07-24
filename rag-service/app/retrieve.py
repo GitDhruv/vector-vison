@@ -36,11 +36,11 @@ def get_query_embedding(query: str):
     )
     return response.data[0].embedding
 
-def retrieve(query, k=TOP_K, team_id="team-alpha"):
+def retrieve(query, k=TOP_K, team_id=None):
     try:
         embedding = get_query_embedding(query)
         
-        # 1. Try querying team-specific collection first
+        # Strict Multi-Tenant Team Isolation
         if team_id:
             col_name = f"team_{team_id.replace('-', '_')}"
             try:
@@ -48,15 +48,21 @@ def retrieve(query, k=TOP_K, team_id="team-alpha"):
                 c_count = col.count()
                 if c_count > 0:
                     n_res = min(k, c_count)
-                    logger.info(f"Querying team collection '{col_name}' with {c_count} items (n_results={n_res})...")
+                    logger.info(f"Querying isolated team collection '{col_name}' with {c_count} items (n_results={n_res})...")
                     res = col.query(query_embeddings=[embedding], n_results=n_res)
                     docs = res.get("documents", [[]])
                     if docs and docs[0]:
                         return res
             except Exception as te:
-                logger.warning(f"Team collection '{col_name}' search failed: {te}")
+                logger.info(f"Team collection '{col_name}' not found or empty: {te}")
 
-        # 2. Try querying default collection
+            # STRICT ISOLATION:
+            # If team_id is provided but team collection has no files,
+            # DO NOT fall back to other teams or global documents!
+            logger.info(f"Team '{team_id}' has no onboarded files. Returning empty context for isolation.")
+            return {"documents": [[]], "metadatas": [[]]}
+
+        # Fallback to default collection ONLY if no team_id was specified
         def_count = collection.count()
         if def_count > 0:
             n_res = min(k, def_count)
