@@ -444,9 +444,9 @@
 
                 <!-- File Upload Tab -->
                 <div id="tab-file" class="tab-content">
-                    <label>Upload SQL DDL, Liquibase XML, or PDF</label>
-                    <input type="file" id="fileInput" accept=".sql,.xml,.pdf">
-                    <button onclick="uploadFile()">Upload & Embed Document</button>
+                    <label>Upload DDL, Schema SQL, XML, or Documentation Files</label>
+                    <input type="file" id="fileInput" accept=".sql,.xml,.pdf,.java,.py,.js,.ts,.json,.yaml,.yml,.md,.txt" multiple>
+                    <button onclick="uploadFile()">Upload & Embed Documents (Parallel)</button>
                 </div>
 
                 <!-- Credentials Tab -->
@@ -925,14 +925,21 @@
 
         async function uploadFile() {
             const fileInput = document.getElementById('fileInput');
-            if (!fileInput.files[0]) return alert("Please select a file to upload");
+            const files = fileInput.files;
+            if (!files || files.length === 0) return alert("Please select file(s) to upload");
 
             const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
+            const fileNames = [];
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+                formData.append('file', files[i]); // Fallback compatibility
+                fileNames.push(files[i].name);
+            }
             formData.append('team_id', currentUser ? currentUser.team_id : 'team-alpha');
             formData.append('user_id', currentUser ? currentUser.username : 'admin');
 
-            addChatMessage('user', `Uploading File to GCS: ${fileInput.files[0].name}`);
+            const uploadLabel = files.length > 1 ? `Uploading ${files.length} Files in Parallel: ${fileNames.join(', ')}` : `Uploading File: ${files[0].name}`;
+            addChatMessage('user', uploadLabel);
 
             try {
                 let res;
@@ -954,8 +961,6 @@
                 }
 
                 const data = await res.json();
-                const gcsBadge = data.is_cloud_gcs ? '☁️ Live GCS Bucket' : '📁 Local Storage';
-
                 fileInput.value = '';
 
                 const nowIso = data.timestamp || new Date().toISOString();
@@ -963,16 +968,27 @@
                 localStorage.setItem('dl_last_updated_' + teamId, nowIso);
                 document.getElementById('lastUpdatedVal').innerText = formatDateTime(nowIso);
 
-                addChatMessage('assistant', `
-                    <b>Document Uploaded Successfully! (${gcsBadge})</b><br>
-                    • <b>Filename:</b> ${data.filename}<br>
-                    • <b>Team:</b> ${data.team_id}<br>
-                    • <b>GCS URI:</b> <code>${data.gcs_uri}</code><br>
-                    • <b>RAG Status:</b> ${data.rag_status}
-                `);
+                if (data.results && Array.isArray(data.results)) {
+                    let summaryHtml = `<b>${data.uploaded_count || files.length} Documents Processed in Parallel!</b><br><ul style="margin-top:6px; padding-left:18px;">`;
+                    data.results.forEach(r => {
+                        const gcsBadge = r.is_cloud_gcs ? '☁️ GCS' : '📁 Local';
+                        summaryHtml += `<li><b>${escapeHtml(r.filename)}</b> (${gcsBadge}): <code>${escapeHtml(r.rag_status)}</code></li>`;
+                    });
+                    summaryHtml += `</ul>`;
+                    addChatMessage('assistant', summaryHtml);
+                } else {
+                    const gcsBadge = data.is_cloud_gcs ? '☁️ Live GCS Bucket' : '📁 Local Storage';
+                    addChatMessage('assistant', `
+                        <b>Document Uploaded Successfully! (${gcsBadge})</b><br>
+                        • <b>Filename:</b> ${data.filename}<br>
+                        • <b>Team:</b> ${data.team_id}<br>
+                        • <b>GCS URI:</b> <code>${data.gcs_uri}</code><br>
+                        • <b>RAG Status:</b> ${data.rag_status}
+                    `);
+                }
                 onProjectChange();
             } catch (err) {
-                addChatMessage('assistant', 'Error uploading file: ' + err.message);
+                addChatMessage('assistant', 'Error uploading file(s): ' + err.message);
             }
         }
 

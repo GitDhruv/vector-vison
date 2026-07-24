@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+import concurrent.futures
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from retrieve import retrieve, build_prompt, ask_llm
@@ -40,6 +41,29 @@ def ingest():
         filename = data.get("filename") or request.form.get("filename")
         content = data.get("content") or request.form.get("content")
         file_path = data.get("file_path") or request.form.get("file_path")
+        files_list = data.get("files")
+
+        if files_list and isinstance(files_list, list):
+            def ingest_single(item):
+                fname = item.get("filename")
+                fcontent = item.get("content")
+                if fname and fcontent:
+                    return ingest_file_text(fname, fcontent, team_id=team_id)
+                return 0
+
+            max_workers = min(8, len(files_list))
+            total_chunks = 0
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = [executor.submit(ingest_single, item) for item in files_list]
+                for future in concurrent.futures.as_completed(futures):
+                    total_chunks += future.result()
+
+            return jsonify({
+                "status": "success",
+                "message": f"Successfully batch ingested {len(files_list)} files for team '{team_id}' ({total_chunks} chunks indexed).",
+                "team_id": team_id,
+                "chunks": total_chunks
+            }), 200
 
         if "file" in request.files:
             file_obj = request.files["file"]

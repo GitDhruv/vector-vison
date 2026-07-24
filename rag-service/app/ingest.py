@@ -1,5 +1,6 @@
 import os
 import uuid
+import concurrent.futures
 from pathlib import Path
 import logging
 import chromadb
@@ -73,15 +74,32 @@ def ingest_file_text(filename, text_content, team_id="team-alpha"):
         logger.warning(f"No content to chunk for file: {filename}")
         return 0
 
-    logger.info(f"Ingesting file '{filename}' for team '{team_id}' ({len(chunks)} chunks)...")
+    logger.info(f"Ingesting file '{filename}' for team '{team_id}' ({len(chunks)} chunks in parallel)...")
+
+    # Generate embeddings in parallel
+    def process_chunk(idx_chunk):
+        idx, chunk = idx_chunk
+        emb = get_embedding(chunk["text"])
+        return idx, chunk, emb
+
+    chunk_tuples = list(enumerate(chunks))
+    max_workers = min(8, len(chunks))
+    processed_results = []
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [executor.submit(process_chunk, item) for item in chunk_tuples]
+        for future in concurrent.futures.as_completed(futures):
+            processed_results.append(future.result())
+
+    # Sort back by chunk index
+    processed_results.sort(key=lambda x: x[0])
 
     ids = []
     documents = []
     embeddings = []
     metadatas = []
 
-    for idx, chunk in enumerate(chunks):
-        embedding = get_embedding(chunk["text"])
+    for idx, chunk, embedding in processed_results:
         ids.append(str(uuid.uuid4()))
         documents.append(chunk["text"])
         embeddings.append(embedding)
