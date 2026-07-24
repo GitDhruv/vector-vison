@@ -143,10 +143,11 @@ def ask_llm(prompt):
         response = client.chat.completions.create(
             model=CHAT_MODEL,
             temperature=0,
+            max_completion_tokens=400,
             messages=[
                 {
                     "role": "system",
-                    "content": "You are DataLens AI, a helpful database and text-to-SQL AI assistant. Generate clean, dialect-accurate SQL and helpful explanations.",
+                    "content": "You are DataLens AI, a fast database and text-to-SQL assistant. Generate clean, dialect-accurate SQL and concise explanations. Keep explanations brief (1-2 sentences).",
                 },
                 {
                     "role": "user",
