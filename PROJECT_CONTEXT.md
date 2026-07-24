@@ -107,3 +107,28 @@ docker-compose up --build -d
 # 3. Open UI in browser
 # Navigate to http://localhost:8080
 ```
+
+---
+
+## 🔮 Future Roadmap & Project Scope Extensions
+
+1. **AI & Text-to-SQL Intelligence**:
+   - **SQL Self-Correction Engine**: Auto-test generated SQL against in-memory DuckDB/SQLite; feed syntax/runtime errors back to `gpt-5.2` for automated self-correction before rendering.
+   - **Multi-Dialect Translation**: Instant 1-click query translation between dialect standards (*PostgreSQL $\leftrightarrow$ Oracle $\leftrightarrow$ Snowflake $\leftrightarrow$ BigQuery*).
+   - **Auto Data Dictionary**: Automated generation of column definitions, schema documentation, and primary/foreign key mappings.
+
+2. **Live Data Execution & Visual Analytics**:
+   - **Read-Only Live Query Runner**: Connect read-only DB drivers (Postgres, MySQL, Snowflake) to execute generated SQL and view paginated result tables.
+   - **Dynamic Charting**: Automatically visualize returned datasets using Chart.js/Plotly (bar graphs, trend lines, pie charts).
+
+3. **Interactive Visualizations**:
+   - **Dynamic ER Diagrams**: Interactive entity-relationship diagrams powered by Mermaid.js/D3.js generated directly from uploaded DDLs.
+
+4. **Enterprise Security & Governance**:
+   - **Automated PII Masking**: Detect and redact sensitive columns (`ssn`, `salary`, `credit_card`) during schema ingestion and sample query generation.
+   - **Natural Language Access Policies**: Plain-English RBAC rules enforced dynamically during RAG retrieval.
+
+5. **Developer Workflows**:
+   - **Slack / MS Teams Bot**: Ask natural language database questions directly in team messaging channels.
+   - **VS Code Extension**: Inline Text-to-SQL autocomplete inside IDE `.sql` files.
+
