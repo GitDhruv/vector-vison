@@ -535,7 +535,7 @@
     </div>
 
     <!-- Auth Modal (Login / Register) -->
-    <div class="modal-overlay" id="authModal" style="display:none;">
+    <div class="modal-overlay" id="authModal" style="display:flex;">
         <div class="modal-card">
             <div class="modal-title">QueryCraft Authentication</div>
             
@@ -600,32 +600,66 @@
 
     <script>
         const API_BASE = '/api/v1';
+        const STORAGE_KEY = 'qc_user';
         let currentProjectId = 'proj-6fc3150c';
         let currentSessionId = 'session-studio-' + Math.floor(Math.random() * 10000);
         let currentUser = null;
+        let appInitialized = false;
 
-        window.onload = function() {
-            currentUser = null;
-            const mainWorkspace = document.getElementById('mainWorkspace');
-            if (mainWorkspace) mainWorkspace.style.display = 'none';
-            loadProjects();
+        function getById(id) { return document.getElementById(id); }
+
+        function setModalVisible(modalId, isVisible) {
+            const modal = getById(modalId);
+            if (modal) modal.style.display = isVisible ? 'flex' : 'none';
+        }
+
+        function setWorkspaceVisible(isVisible) {
+            const mainWorkspace = getById('mainWorkspace');
+            if (mainWorkspace) mainWorkspace.style.display = isVisible ? 'flex' : 'none';
+        }
+
+        function setCurrentUser(user, options = { persist: true }) {
+            currentUser = user;
+
+            if (options.persist) {
+                if (user) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+                } else {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            }
+
             updateUserBadge();
-            openAuthModal();
-        };
+            setWorkspaceVisible(Boolean(user));
+        }
 
-        function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+        function initApp() {
+            if (appInitialized) return;
+            appInitialized = true;
+            setCurrentUser(null, { persist: false });
+            loadProjects();
+            openAuthModal();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        function openAuthModal() { setModalVisible('authModal', true); }
         function closeAuthModal() {
             if (!currentUser) {
                 alert("Authentication required. Please login first.");
                 return;
             }
-            document.getElementById('authModal').style.display = 'none';
+            setModalVisible('authModal', false);
         }
         function openAdminPanel() {
-            document.getElementById('adminModal').style.display = 'flex';
+            setModalVisible('adminModal', true);
             loadAdminData();
         }
-        function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; }
+        function closeAdminModal() { setModalVisible('adminModal', false); }
 
         function switchAuthTab(tab) {
             document.getElementById('loginTabBtn').classList.toggle('active', tab === 'login');
@@ -653,9 +687,7 @@
 
                 if (!res.ok) throw new Error("Invalid username or password");
                 const data = await res.json();
-                currentUser = data;
-                localStorage.setItem('qc_user', JSON.stringify(data));
-                updateUserBadge();
+                setCurrentUser(data);
                 closeAuthModal();
                 alert(`Welcome back, ${data.username}! Role: ${data.role}`);
             } catch (err) {
@@ -680,9 +712,7 @@
 
                 if (!res.ok) throw new Error("Registration failed");
                 const data = await res.json();
-                currentUser = data;
-                localStorage.setItem('qc_user', JSON.stringify(data));
-                updateUserBadge();
+                setCurrentUser(data);
                 closeAuthModal();
                 alert(`Account created! Welcome, ${data.username} (${data.role})`);
             } catch (err) {
@@ -704,7 +734,6 @@
             const adminBtn = document.getElementById('adminPanelBtn');
             const newProjBtn = document.getElementById('newProjectBtn');
             const schemaPanel = document.getElementById('schemaOnboardingPanel');
-            const mainWorkspace = document.getElementById('mainWorkspace');
 
             if (currentUser) {
                 const isAdmin = currentUser.role === 'ROLE_ADMIN';
@@ -715,7 +744,6 @@
                 adminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
                 if (newProjBtn) newProjBtn.style.display = isAdmin ? 'inline-block' : 'none';
                 if (schemaPanel) schemaPanel.style.display = isAdmin ? 'block' : 'none';
-                if (mainWorkspace) mainWorkspace.style.display = 'flex';
             } else {
                 badge.className = 'user-badge';
                 badge.innerHTML = `<span>Not Logged In</span>`;
@@ -724,14 +752,11 @@
                 adminBtn.style.display = 'none';
                 if (newProjBtn) newProjBtn.style.display = 'none';
                 if (schemaPanel) schemaPanel.style.display = 'none';
-                if (mainWorkspace) mainWorkspace.style.display = 'none';
             }
         }
 
         function logout() {
-            currentUser = null;
-            localStorage.removeItem('qc_user');
-            updateUserBadge();
+            setCurrentUser(null);
             alert("Logged out successfully.");
         }
 
