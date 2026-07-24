@@ -1066,11 +1066,13 @@
 
                 let sourcesHtml = '';
                 if (sources.length > 0) {
-                    sourcesHtml = `<div style="margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.05); border-radius:8px; font-size:0.8rem; color: var(--accent-blue);">
-                        <b>📁 Referenced Schema Files (${sources.length}):</b>
-                        <ul style="margin-top:4px; padding-left:16px; color: var(--text-muted);">` + 
+                    sourcesHtml = `<details style="margin-top:10px; padding:6px 12px; background:rgba(255,255,255,0.04); border-radius:8px; font-size:0.78rem; color: var(--text-muted); border:1px solid rgba(255,255,255,0.08);">
+                        <summary style="cursor:pointer; font-weight:600; color: var(--accent-blue); outline:none;">
+                            📁 Referenced Schema Context (${sources.length} sources)
+                        </summary>
+                        <ul style="margin-top:6px; padding-left:18px; color: var(--text-muted); font-size:0.75rem;">` + 
                         sources.slice(0, 3).map(s => `<li><code>${escapeHtml(s.filename)}</code> (Lines ${s.start_line}-${s.end_line})</li>`).join('') +
-                        `</ul></div>`;
+                        `</ul></details>`;
                 }
 
                 let aiHtml = `
