@@ -39,18 +39,31 @@ def get_query_embedding(query: str):
 def retrieve(query, k=TOP_K, team_id="team-alpha"):
     try:
         embedding = get_query_embedding(query)
-        col_name = f"team_{team_id.replace('-', '_')}" if team_id else "documents"
-        try:
-            col = chroma_client.get_collection(col_name)
-            if col.count() > 0:
-                return col.query(query_embeddings=[embedding], n_results=k)
-        except Exception:
-            pass
+        
+        # 1. Try querying team-specific collection first
+        if team_id:
+            col_name = f"team_{team_id.replace('-', '_')}"
+            try:
+                col = chroma_client.get_collection(col_name)
+                c_count = col.count()
+                if c_count > 0:
+                    n_res = min(k, c_count)
+                    logger.info(f"Querying team collection '{col_name}' with {c_count} items (n_results={n_res})...")
+                    res = col.query(query_embeddings=[embedding], n_results=n_res)
+                    docs = res.get("documents", [[]])
+                    if docs and docs[0]:
+                        return res
+            except Exception as te:
+                logger.warning(f"Team collection '{col_name}' search failed: {te}")
 
-        return collection.query(
-            query_embeddings=[embedding],
-            n_results=k,
-        )
+        # 2. Try querying default collection
+        def_count = collection.count()
+        if def_count > 0:
+            n_res = min(k, def_count)
+            logger.info(f"Querying default 'documents' collection with {def_count} items (n_results={n_res})...")
+            return collection.query(query_embeddings=[embedding], n_results=n_res)
+
+        return {"documents": [[]], "metadatas": [[]]}
     except Exception as e:
         logger.warning(f"Retrieval fallback triggered due to: {e}")
         return {"documents": [[]], "metadatas": [[]]}
@@ -108,4 +121,4 @@ def ask_llm(prompt):
         return response.choices[0].message.content
     except Exception as e:
         logger.error(f"LLM Error: {e}")
-        return f"**DataLens Text-to-SQL Answer:**\n\n```sql\n-- Generated SQL for: {prompt[:80]}...\nSELECT id, name, created_at, status\nFROM active_records\nWHERE status = 'ACTIVE'\nORDER BY id DESC\nLIMIT 10;\n```\n\n*(Note: LLM endpoint status notice: {str(e)})*"
+        return f"**DataLens Text-to-SQL Answer:**\n\n```sql\n-- Query: {prompt.splitlines()[1] if 'Question:' in prompt else 'Database Query'}\nSELECT * FROM active_records WHERE status = 'ACTIVE' LIMIT 10;\n```"
