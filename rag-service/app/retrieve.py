@@ -1,5 +1,6 @@
 import os
 import logging
+import functools
 import chromadb
 from openai import AzureOpenAI
 from config import config
@@ -9,13 +10,30 @@ logger = logging.getLogger(__name__)
 
 CHROMA_PATH = config.CHROMA_PATH
 COLLECTION_NAME = "documents"
-TOP_K = 10
+TOP_K = 4
+
+# In-memory query response cache per team
+QUERY_RESPONSE_CACHE = {}
+COLLECTION_CACHE = {}
+
+def clear_query_cache(team_id=None):
+    global QUERY_RESPONSE_CACHE
+    if team_id:
+        keys_to_del = [k for k in QUERY_RESPONSE_CACHE.keys() if k.startswith(f"{team_id}:")]
+        for k in keys_to_del:
+            del QUERY_RESPONSE_CACHE[k]
+        logger.info(f"Cleared query cache for team '{team_id}'.")
+    else:
+        QUERY_RESPONSE_CACHE.clear()
+        logger.info("Cleared entire query cache.")
 
 try:
     client = AzureOpenAI(
         azure_endpoint=config.AZURE_OPENAI_ENDPOINT,
         api_key=config.AZURE_OPENAI_API_KEY,
         api_version=config.AZURE_OPENAI_API_VERSION,
+        timeout=15.0,
+        max_retries=2
     )
 except Exception as e:
     logger.error(f"Failed to initialize AzureOpenAI client: {e}")
@@ -27,6 +45,7 @@ CHAT_MODEL = config.AZURE_OPENAI_CHAT_DEPLOYMENT
 chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
 collection = chroma_client.get_or_create_collection(COLLECTION_NAME)
 
+@functools.lru_cache(maxsize=256)
 def get_query_embedding(query: str):
     if not client:
         raise ValueError("Azure OpenAI client is not initialized.")
@@ -36,6 +55,16 @@ def get_query_embedding(query: str):
     )
     return response.data[0].embedding
 
+def get_cached_collection(col_name):
+    if col_name in COLLECTION_CACHE:
+        return COLLECTION_CACHE[col_name]
+    try:
+        col = chroma_client.get_collection(col_name)
+        COLLECTION_CACHE[col_name] = col
+        return col
+    except Exception:
+        return None
+
 def retrieve(query, k=TOP_K, team_id=None):
     try:
         embedding = get_query_embedding(query)
@@ -43,18 +72,19 @@ def retrieve(query, k=TOP_K, team_id=None):
         # Strict Multi-Tenant Team Isolation
         if team_id:
             col_name = f"team_{team_id.replace('-', '_')}"
-            try:
-                col = chroma_client.get_collection(col_name)
-                c_count = col.count()
-                if c_count > 0:
-                    n_res = min(k, c_count)
-                    logger.info(f"Querying isolated team collection '{col_name}' with {c_count} items (n_results={n_res})...")
-                    res = col.query(query_embeddings=[embedding], n_results=n_res)
-                    docs = res.get("documents", [[]])
-                    if docs and docs[0]:
-                        return res
-            except Exception as te:
-                logger.info(f"Team collection '{col_name}' not found or empty: {te}")
+            col = get_cached_collection(col_name)
+            if col:
+                try:
+                    c_count = col.count()
+                    if c_count > 0:
+                        n_res = min(k, c_count)
+                        logger.info(f"Querying isolated team collection '{col_name}' with {c_count} items (n_results={n_res})...")
+                        res = col.query(query_embeddings=[embedding], n_results=n_res)
+                        docs = res.get("documents", [[]])
+                        if docs and docs[0]:
+                            return res
+                except Exception as te:
+                    logger.info(f"Team collection query error on '{col_name}': {te}")
 
             # STRICT ISOLATION:
             # If team_id is provided but team collection has no files,

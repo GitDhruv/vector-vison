@@ -1,9 +1,11 @@
 import os
 import logging
+import functools
 from dotenv import load_dotenv
 
 load_dotenv()
 
+@functools.lru_cache(maxsize=16)
 def get_secret(secret_id, version_id="latest"):
     """
     Fetch secret from Google Secret Manager.
