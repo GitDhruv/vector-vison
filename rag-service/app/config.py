@@ -8,13 +8,15 @@ load_dotenv()
 @functools.lru_cache(maxsize=16)
 def get_secret(secret_id, version_id="latest"):
     """
-    Fetch secret from Google Secret Manager.
-    Expects GCP_PROJECT_ID environment variable.
+    Fetch secret from environment variable or Google Secret Manager.
     """
+    env_val = os.environ.get(secret_id)
+    if env_val:
+        return env_val
+
     project_id = os.environ.get("GCP_PROJECT_ID")
     if not project_id:
-        logging.warning("GCP_PROJECT_ID not set, falling back to environment variable for secret.")
-        return os.environ.get(secret_id)
+        return None
         
     try:
         from google.cloud import secretmanager
