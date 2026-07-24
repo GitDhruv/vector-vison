@@ -27,11 +27,35 @@
         }
 
         body {
-            background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 50%, #090d16 100%);
+            background:
+                radial-gradient(circle at top left, rgba(56, 189, 248, 0.16) 0%, transparent 30%),
+                radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.14) 0%, transparent 28%),
+                linear-gradient(160deg, #111827 0%, #0f172a 48%, #090d16 100%);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 22%),
+                radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 20%),
+                radial-gradient(circle at 75% 85%, rgba(129, 140, 248, 0.08) 0%, transparent 24%);
+            z-index: 0;
+        }
+
+        header,
+        .container,
+        .modal-overlay {
+            position: relative;
+            z-index: 1;
         }
 
         /* Header */
@@ -599,7 +623,8 @@
     </div>
 
     <script>
-        const API_BASE = '/api/v1';
+        const isCloudRun = window.location.hostname.includes('run.app');
+        const API_BASE = isCloudRun ? '/api/v1' : 'http://localhost:8081/api/v1';
         const STORAGE_KEY = 'qc_user';
         let currentProjectId = 'proj-6fc3150c';
         let currentSessionId = 'session-studio-' + Math.floor(Math.random() * 10000);
