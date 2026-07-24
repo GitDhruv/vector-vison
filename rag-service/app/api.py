@@ -33,14 +33,57 @@ def health():
 @app.route("/ingest", methods=["POST"])
 def ingest():
     try:
-        from ingest import ingest_folder
-        folder_path = os.environ.get("FILES_FOLDER", "app/files")
-        if not os.path.exists(folder_path):
-            folder_path = "files"
+        from ingest import ingest_folder, ingest_file_text, ingest_file
+        data = request.get_json(silent=True) or {}
         
-        logger.info(f"Triggering ingestion for folder: {folder_path}")
-        ingest_folder(folder_path)
-        return jsonify({"status": "success", "message": f"Successfully ingested documents from {folder_path}"}), 200
+        team_id = data.get("team_id") or request.form.get("team_id") or "team-alpha"
+        filename = data.get("filename") or request.form.get("filename")
+        content = data.get("content") or request.form.get("content")
+        file_path = data.get("file_path") or request.form.get("file_path")
+
+        if "file" in request.files:
+            file_obj = request.files["file"]
+            filename = filename or file_obj.filename
+            content = file_obj.read().decode("utf-8", errors="ignore")
+
+        chunks_count = 0
+        if filename and content:
+            chunks_count = ingest_file_text(filename, content, team_id=team_id)
+            return jsonify({
+                "status": "success",
+                "message": f"Successfully ingested '{filename}' for team '{team_id}' ({chunks_count} chunks indexed).",
+                "team_id": team_id,
+                "chunks": chunks_count
+            }), 200
+
+        elif file_path and os.path.exists(file_path):
+            chunks_count = ingest_file(file_path, team_id=team_id)
+            return jsonify({
+                "status": "success",
+                "message": f"Successfully ingested '{file_path}' for team '{team_id}' ({chunks_count} chunks indexed).",
+                "team_id": team_id,
+                "chunks": chunks_count
+            }), 200
+
+        else:
+            folder_path = os.environ.get("FILES_FOLDER", "app/files")
+            if not os.path.exists(folder_path):
+                folder_path = "files"
+            
+            logger.info(f"Triggering ingestion for folder '{folder_path}' (team '{team_id}')")
+            chunks_count = ingest_folder(folder_path, team_id=team_id)
+            
+            team_storage = f"/app/app/storage/teams/{team_id}"
+            if os.path.exists(team_storage):
+                chunks_count += ingest_folder(team_storage, team_id=team_id)
+
+            return jsonify({
+                "status": "success",
+                "message": f"Successfully ingested folder for team '{team_id}' ({chunks_count} chunks indexed).",
+                "team_id": team_id,
+                "chunks": chunks_count
+            }), 200
+
     except Exception as e:
         logger.exception("An error occurred during ingestion")
         return jsonify({"error": str(e)}), 500

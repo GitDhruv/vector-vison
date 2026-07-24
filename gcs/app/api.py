@@ -110,12 +110,17 @@ def upload_file():
     # Upload to GCS / Local Storage
     gcs_uri, is_gcs = upload_to_gcs(file, destination_blob_name)
 
-    # Trigger RAG service ingestion across potential container/host URLs
+    # Read file text content to index in RAG
+    file.seek(0)
+    file_content = file.read().decode("utf-8", errors="ignore")
+
+    # Trigger RAG service ingestion with team_id & content payload
     rag_status = "RAG Service Offline"
     candidate_urls = [
         config.RAG_SERVICE_URL,
-        "http://host.docker.internal:8050",
+        "https://rag-service-568333235349.europe-west3.run.app",
         "http://rag-service:5000",
+        "http://host.docker.internal:8050",
         "http://172.17.0.1:8050",
         "http://localhost:8050"
     ]
@@ -123,13 +128,24 @@ def upload_file():
         if not rag_url:
             continue
         try:
-            rag_res = requests.post(f"{rag_url}/ingest", timeout=3)
+            rag_res = requests.post(
+                f"{rag_url}/ingest",
+                json={
+                    "team_id": team_id,
+                    "filename": filename,
+                    "content": file_content
+                },
+                timeout=5
+            )
             if rag_res.ok:
-                rag_status = "RAG Indexing Complete"
+                res_data = rag_res.json()
+                chunks = res_data.get("chunks", 0)
+                rag_status = f"RAG Indexing Complete ({chunks} chunks indexed for {team_id})"
                 break
             else:
                 rag_status = f"RAG Indexing Pending ({rag_res.status_code})"
-        except Exception:
+        except Exception as e:
+            logger.warning(f"RAG URL {rag_url} failed: {e}")
             continue
 
     return jsonify({

@@ -1,20 +1,12 @@
-
 import os
 import uuid
 from pathlib import Path
-
 import logging
-
 import chromadb
-from chromadb.config import Settings
 from openai import AzureOpenAI
-from tqdm import tqdm
-
 from config import config
 
-# ------------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------------
+logger = logging.getLogger(__name__)
 
 DATA_FOLDER = "data"
 CHROMA_PATH = config.CHROMA_PATH
@@ -24,171 +16,121 @@ CHUNK_SIZE = 200
 OVERLAP = 20
 
 SUPPORTED_EXTENSIONS = {
-    ".txt",
-    ".java",
-    ".py",
-    ".js",
-    ".ts",
-    ".json",
-    ".xml",
-    ".yaml",
-    ".yml",
-    ".md",
-    ".sql",
-    ".properties",
-    ".csv",
-    ".log",
+    ".txt", ".java", ".py", ".js", ".ts", ".json", ".xml",
+    ".yaml", ".yml", ".md", ".sql", ".properties", ".csv", ".log", ".pdf"
 }
 
-# ------------------------------------------------------------------
-# Load Environment Variables
-# ------------------------------------------------------------------
-
-logger = logging.getLogger(__name__)
-
-client = AzureOpenAI(
-    azure_endpoint=config.AZURE_OPENAI_ENDPOINT,
-    api_key=config.AZURE_OPENAI_API_KEY,
-    api_version=config.AZURE_OPENAI_API_VERSION,
-)
+try:
+    client = AzureOpenAI(
+        azure_endpoint=config.AZURE_OPENAI_ENDPOINT,
+        api_key=config.AZURE_OPENAI_API_KEY,
+        api_version=config.AZURE_OPENAI_API_VERSION,
+    )
+except Exception as e:
+    logger.error(f"Failed to initialize AzureOpenAI client in ingest: {e}")
+    client = None
 
 EMBEDDING_MODEL = config.AZURE_OPENAI_EMBEDDING_DEPLOYMENT
 
-# ------------------------------------------------------------------
-# Chroma DB
-# ------------------------------------------------------------------
-
 chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
+default_collection = chroma_client.get_or_create_collection(name=COLLECTION_NAME)
 
-collection = chroma_client.get_or_create_collection(
-    name=COLLECTION_NAME
-)
-
-# ------------------------------------------------------------------
-# Chunking
-# ------------------------------------------------------------------
-
-
-def chunk_file(file_path):
-    """
-    Returns list of chunks.
-    """
-
-    with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-        lines = f.readlines()
-
-    chunks = []
-
-    start = 0
-
-    while start < len(lines):
-
-        end = min(start + CHUNK_SIZE, len(lines))
-
-        chunk = "".join(lines[start:end])
-
-        chunks.append(
-            {
-                "text": chunk,
-                "start_line": start + 1,
-                "end_line": end,
-            }
-        )
-
-        start += CHUNK_SIZE - OVERLAP
-
-    return chunks
-
-
-# ------------------------------------------------------------------
-# Azure Embedding
-# ------------------------------------------------------------------
-
+def get_team_collection(team_id: str):
+    if not team_id:
+        return default_collection
+    col_name = f"team_{team_id.replace('-', '_')}"
+    return chroma_client.get_or_create_collection(name=col_name)
 
 def get_embedding(text):
-
+    if not client:
+        return [0.0] * 1536
     response = client.embeddings.create(
         model=EMBEDDING_MODEL,
         input=text,
     )
-
     return response.data[0].embedding
 
+def chunk_text(text_content):
+    lines = text_content.splitlines(keepends=True)
+    if not lines:
+        return []
+    chunks = []
+    start = 0
+    while start < len(lines):
+        end = min(start + CHUNK_SIZE, len(lines))
+        chunk_str = "".join(lines[start:end])
+        chunks.append({
+            "text": chunk_str,
+            "start_line": start + 1,
+            "end_line": end,
+        })
+        start += CHUNK_SIZE - OVERLAP
+    return chunks
 
-# ------------------------------------------------------------------
-# Ingest Single File
-# ------------------------------------------------------------------
+def ingest_file_text(filename, text_content, team_id="team-alpha"):
+    chunks = chunk_text(text_content)
+    if not chunks:
+        logger.warning(f"No content to chunk for file: {filename}")
+        return 0
 
-
-def ingest_file(file_path):
-
-    filename = Path(file_path).name
-
-    chunks = chunk_file(file_path)
-
-    logger.info(f"Processing {filename}")
-    logger.info(f"Chunks : {len(chunks)}")
+    logger.info(f"Ingesting file '{filename}' for team '{team_id}' ({len(chunks)} chunks)...")
 
     ids = []
     documents = []
     embeddings = []
     metadatas = []
 
-    for idx, chunk in enumerate(tqdm(chunks)):
-
+    for idx, chunk in enumerate(chunks):
         embedding = get_embedding(chunk["text"])
-
         ids.append(str(uuid.uuid4()))
-
         documents.append(chunk["text"])
-
         embeddings.append(embedding)
+        metadatas.append({
+            "filename": filename,
+            "team_id": team_id,
+            "chunk_number": idx,
+            "start_line": chunk["start_line"],
+            "end_line": chunk["end_line"],
+        })
 
-        metadatas.append(
-            {
-                "filename": filename,
-                "chunk_number": idx,
-                "start_line": chunk["start_line"],
-                "end_line": chunk["end_line"],
-            }
-        )
+    # Add to default collection
+    default_collection.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
 
-    collection.add(
-        ids=ids,
-        documents=documents,
-        embeddings=embeddings,
-        metadatas=metadatas,
-    )
+    # Add to team-specific collection
+    team_col = get_team_collection(team_id)
+    team_col.add(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
 
-    logger.info(f"Stored {len(chunks)} chunks.")
+    logger.info(f"Successfully stored {len(chunks)} chunks in ChromaDB for team '{team_id}'.")
+    return len(chunks)
 
+def ingest_file(file_path, team_id="team-alpha"):
+    filename = Path(file_path).name
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read()
+        return ingest_file_text(filename, content, team_id=team_id)
+    except Exception as e:
+        logger.error(f"Error reading file {file_path}: {e}")
+        return 0
 
-# ------------------------------------------------------------------
-# Walk Directory
-# ------------------------------------------------------------------
-
-
-def ingest_folder(folder):
-
+def ingest_folder(folder, team_id="team-alpha"):
     folder = Path(folder)
+    if not folder.exists():
+        logger.warning(f"Folder path does not exist: {folder}")
+        return 0
 
     files = []
-
     for ext in SUPPORTED_EXTENSIONS:
         files.extend(folder.rglob(f"*{ext}"))
 
-    logger.info(f"Found {len(files)} files")
-
+    logger.info(f"Found {len(files)} files in {folder} for team '{team_id}'")
+    total_chunks = 0
     for file in files:
-        ingest_file(file)
+        total_chunks += ingest_file(file, team_id=team_id)
 
-
-# ------------------------------------------------------------------
-# Main
-# ------------------------------------------------------------------
+    return total_chunks
 
 if __name__ == "__main__":
-
-    logger.info("Starting ingestion...")
+    logger.info("Starting initial ingestion...")
     ingest_folder("./files")
     logger.info("Done!")
