@@ -831,6 +831,7 @@
         async function loadProjects() {
             try {
                 const res = await fetch(`${API_BASE}/projects`);
+                if (!res.ok) throw new Error(`Backend API returned status ${res.status}`);
                 const projects = await res.json();
                 const select = document.getElementById('projectSelect');
                 if (!select) return;
@@ -854,7 +855,13 @@
                 }
                 onProjectChange();
             } catch (err) {
-                console.error("Failed to load projects:", err);
+                console.warn("Backend project service unavailable, falling back to default workspace:", err.message);
+                const select = document.getElementById('projectSelect');
+                if (select) {
+                    select.innerHTML = '<option value="proj-6fc3150c">DataLens Default Workspace (ANSI SQL)</option>';
+                }
+                currentProjectId = 'proj-6fc3150c';
+                onProjectChange();
             }
         }
 
